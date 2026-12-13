@@ -1,0 +1,3295 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Check in No Check out by NourNeer35 — จองที่นั่งรับชม</title>
+
+  <!-- Google Fonts: Luxury Editorial Pairing (Playfair Display + Noto Serif Thai + Anuphan) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: '#FAF8F4',
+            linen: '#F3EFE8',
+            ink: '#1C1917',
+            stoneMuted: '#6F6860',
+            hairline: '#E6DFD5',
+            crimson: '#841818',
+            crimsonDeep: '#661111',
+            gold: '#C5A038',
+            goldBright: '#E0BB20',
+            zoneQueen: '#F3EFEA',
+            zoneKing: '#E0BB20',
+            zoneSuite: '#841818'
+          },
+          fontFamily: {
+            sans: ['Anuphan', 'sans-serif'],
+            serifTh: ['"Noto Serif Thai"', 'serif'],
+            display: ['"Playfair Display"', '"Noto Serif Thai"', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- QR Code Generator & Slip/Ticket QR Scanner (Free Client-side Libraries) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
+  <style>
+    /* Luxury Editorial Base Styling & Comfortable Thai Typography */
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: #FAF8F4;
+      color: #1C1917;
+      font-family: 'Anuphan', sans-serif;
+      line-height: 1.72;
+      letter-spacing: 0.01em;
+    }
+
+    h1, h2, h3, .font-editorial {
+      font-family: 'Playfair Display', 'Noto Serif Thai', serif;
+      line-height: 1.48;
+    }
+
+    .luxury-card {
+      background: #FFFFFF;
+      border: 1px solid #E6DFD5;
+      box-shadow: 0 12px 32px -16px rgba(28, 25, 23, 0.08);
+    }
+
+    .luxury-input {
+      background-color: #FCFBF9;
+      border: 1px solid #DDD5C9;
+      color: #1C1917;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .luxury-input:focus {
+      outline: none;
+      background-color: #FFFFFF;
+      border-color: #841818;
+      box-shadow: 0 0 0 3px rgba(132, 24, 24, 0.08);
+    }
+
+    /* Seating Map Viewport & Seat Styling */
+    .seat-viewport {
+      touch-action: pan-x pan-y;
+      cursor: grab;
+      user-select: none;
+      background: radial-gradient(circle at 50% 0%, #FFFFFF 0%, #FAF8F4 78%);
+    }
+
+    .seat-viewport:active {
+      cursor: grabbing;
+    }
+
+    .seat-btn {
+      width: 26px;
+      height: 26px;
+      font-size: 9.5px;
+      font-weight: 600;
+      border-radius: 6px 6px 3px 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+      position: relative;
+      flex-shrink: 0;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .seat-btn:not(:disabled):hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(28, 25, 23, 0.18);
+      z-index: 5;
+    }
+
+    /* Zone Colors (Queen -> King -> Suite) */
+    .seat-queen {
+      background-color: #F3EFEA;
+      color: #292524;
+      border: 1px solid #D3C9BC;
+    }
+
+    .seat-king {
+      background-color: #E5C143;
+      color: #1C1917;
+      border: 1px solid #C8A126;
+    }
+
+    .seat-suite {
+      background-color: #841818;
+      color: #FFFFFF;
+      border: 1px solid #691010;
+    }
+
+    /* Interactive & Booked States */
+    .seat-selected {
+      background-color: #1C1917 !important;
+      color: #FFFFFF !important;
+      border: 1.5px solid #E0BB20 !important;
+      box-shadow: 0 0 0 2px rgba(224, 187, 32, 0.35);
+      transform: translateY(-1px);
+      z-index: 6;
+    }
+
+    .seat-pending {
+      background-color: #9C8B74 !important;
+      color: #FFFFFF !important;
+      border: 1px solid #85745E !important;
+      cursor: not-allowed !important;
+      opacity: 0.9;
+    }
+
+    .seat-sold {
+      background-color: #333333 !important;
+      color: #8C8C8C !important;
+      border: 1px solid #262626 !important;
+      cursor: not-allowed !important;
+    }
+
+    .seat-mine {
+      background-color: #2E7D32 !important;
+      color: #FFFFFF !important;
+      border: 1px solid #1B5E20 !important;
+      cursor: not-allowed !important;
+    }
+
+    /* Stage Curve */
+    .stage-arch {
+      background: linear-gradient(180deg, #272220 0%, #161312 100%);
+      border-bottom: 2px solid #C5A038;
+      box-shadow: 0 12px 24px -12px rgba(28, 25, 23, 0.35);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F3EFE8;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CFC5B7;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #A99E8F;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-crimson/15 selection:text-crimson">
+
+  <!-- ==================== TOP NAVIGATION BAR (CLEAN HOTEL STYLE) ==================== -->
+  <header class="sticky top-0 z-40 bg-ivory/95 backdrop-blur-md border-b border-hairline">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <!-- Brand Wordmark (Clean Editorial Style, No N35 Circle) -->
+      <a href="#top" class="flex flex-col leading-tight group">
+        <span class="font-display text-lg sm:text-xl font-semibold tracking-wide text-ink group-hover:text-crimson transition">
+         Check in No Check out <span class="italic font-normal text-crimson">by NourNeer35</span>
+        </span>
+        <span class="text-[11px] sm:text-xs text-stoneMuted tracking-wider">
+          ละครประเพณีคณะวิศวกรรมศาสตร์ มหาวิทยาลัยขอนแก่น
+        </span>
+      </a>
+
+      <!-- Guest-Only Navigation (Admin & Endpoint Hidden from Public) -->
+      <nav class="flex items-center gap-3 sm:gap-6 shrink-0">
+        <button
+          id="btnCheckBooking"
+          type="button"
+          class="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-ink/85 hover:text-crimson transition py-2 px-2 sm:px-1"
+        >
+          <span>ตรวจสอบการจอง</span>
+          <span
+            id="myTicketsBadge"
+            class="hidden min-w-[20px] h-[20px] px-1.5 rounded-full bg-crimson text-white text-[11px] font-semibold items-center justify-center"
+          >0</span>
+        </button>
+
+        <span class="hidden sm:inline-block h-4 w-px bg-hairline"></span>
+
+        <button
+          id="btnSecurityInfo"
+          type="button"
+          class="hidden sm:inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-stoneMuted hover:text-ink transition py-2"
+        >
+          <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 4.97-3.05 9.15-7 10-3.95-.85-7-5.03-7-10V7l7-4z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 12.25l1.75 1.75 3.5-3.75" />
+          </svg>
+          <span>ความปลอดภัยข้อมูล</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== HERO BANNER & HORIZONTAL RESERVATION BAR ==================== -->
+  <section id="top" class="relative border-b border-hairline bg-gradient-to-b from-white via-ivory to-ivory">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 sm:pt-14 sm:pb-12">
+      <!-- Editorial Header -->
+      <div class="max-w-3xl">
+        <p class="text-xs uppercase tracking-[0.22em] text-crimson font-semibold mb-3">
+          Official Box Office &bull; Khon Kaen University
+        </p>
+        <h1 class="font-serifTh text-3xl sm:text-4xl lg:text-[42px] font-semibold text-ink tracking-tight mb-4">
+          Check in No Check out <span class="text-crimson">The Musical</span>
+        </h1>
+        <p class="text-sm sm:text-base text-stoneMuted leading-relaxed max-w-2xl">
+          เชิญร่วมสัมผัสประสบการณ์ละครเวทีประจำปี ณ ห้องประชุม ชั้น 4 อาคาร 50 ปี วิศวะรวมใจ
+        </p>
+        <p class="text-sm sm:text-base text-stoneMuted leading-relaxed max-w-2xl">
+          เปิดให้เลือกที่นั่งครบทุกโซนทั้ง 6 รอบการแสดง วันที่ 19 – 21 กุมภาพันธ์ 2570
+        </p>
+      </div>
+
+      <!-- Luxury Hotel-Style Horizontal Showtime Selector Bar -->
+      <div class="mt-8 luxury-card rounded-2xl p-4 sm:p-5">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+          <!-- Date Dropdown -->
+          <div class="md:col-span-4">
+            <label for="dateSelect" class="block text-xs font-semibold uppercase tracking-wider text-stoneMuted mb-1.5">
+              1. วันที่เข้าชม (19 – 21 ก.พ. 2570)
+            </label>
+            <select
+              id="dateSelect"
+              class="luxury-input w-full rounded-xl px-4 py-3 text-sm font-medium cursor-pointer"
+            >
+              <option value="2027-02-19">วันศุกร์ที่ 19 กุมภาพันธ์ 2570</option>
+              <option value="2027-02-20">วันเสาร์ที่ 20 กุมภาพันธ์ 2570</option>
+              <option value="2027-02-21">วันอาทิตย์ที่ 21 กุมภาพันธ์ 2570</option>
+            </select>
+          </div>
+
+          <!-- Round Dropdown -->
+          <div class="md:col-span-5">
+            <label for="roundSelect" class="block text-xs font-semibold uppercase tracking-wider text-stoneMuted mb-1.5">
+              2. รอบการรับชม (วันละ 2 รอบ • รวม 6 รอบ)
+            </label>
+            <select
+              id="roundSelect"
+              class="luxury-input w-full rounded-xl px-4 py-3 text-sm font-medium cursor-pointer"
+            >
+              <!-- Populated dynamically on load -->
+            </select>
+          </div>
+
+          <!-- Availability & Refresh -->
+          <div class="md:col-span-3 flex items-center justify-between md:justify-end gap-3 pt-1 md:pt-0">
+            <div class="text-left md:text-right">
+              <p class="text-[11px] uppercase tracking-wider text-stoneMuted">ที่นั่งว่างรอบนี้</p>
+              <p class="text-lg font-semibold text-ink">
+                <span id="availableCount" class="text-crimson">300</span>
+                <span class="text-xs font-normal text-stoneMuted">/ 300 ที่นั่ง</span>
+              </p>
+            </div>
+            <button
+              id="btnRefreshSeats"
+              type="button"
+              title="รีเฟรชสถานะที่นั่งล่าสุด"
+              class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-hairline bg-ivory hover:bg-linen text-xs font-medium text-ink transition"
+            >
+              <svg class="w-4 h-4 text-stoneMuted" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>อัปเดต</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN CONTENT: SEATING MAP + RESERVATION SUMMARY ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+
+      <!-- LEFT COLUMN (8 COLS): SEATING PLAN -->
+      <div class="lg:col-span-8 space-y-5">
+        <!-- Zone Pricing Legend Card -->
+        <div class="luxury-card rounded-2xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-hairline">
+            <div>
+              <h2 class="font-serifTh text-lg sm:text-xl font-semibold text-ink">แผนผังที่นั่งและอัตราบัตร</h2>
+              <p class="text-xs text-stoneMuted mt-0.5">เลือกได้ทุกที่นั่งตามโซนราคาที่ต้องการ • ผังมาตรฐาน 9 แถว 300 ที่นั่ง</p>
+            </div>
+            <!-- Zoom Controls -->
+            <div class="inline-flex items-center rounded-xl border border-hairline bg-ivory p-1 gap-1">
+              <button id="btnZoomOut" type="button" class="w-8 h-8 rounded-lg hover:bg-white text-ink font-semibold text-sm transition" title="ซูมออก">−</button>
+              <button id="btnZoomFit" type="button" class="px-2.5 h-8 rounded-lg hover:bg-white text-xs font-medium text-stoneMuted hover:text-ink transition" title="กดพอดีหน้าจอ">กดพอดีจอ</button>
+              <button id="btnZoomIn" type="button" class="w-8 h-8 rounded-lg hover:bg-white text-ink font-semibold text-sm transition" title="ซูมเข้า">+</button>
+            </div>
+          </div>
+
+          <!-- Zone Cards (Queen -> King -> Suite) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+            <div class="flex items-center justify-between p-3 rounded-xl bg-ivory border border-hairline">
+              <div class="flex items-center gap-2.5">
+                <span class="w-4 h-4 rounded seat-queen shrink-0"></span>
+                <div>
+                  <p class="text-xs font-semibold text-ink">Zone Queen</p>
+                  <p class="text-[11px] text-stoneMuted">ปีกซ้าย–ขวา แถว 1–9</p>
+                </div>
+              </div>
+              <span class="text-sm font-semibold text-ink">159 ฿</span>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-xl bg-ivory border border-hairline">
+              <div class="flex items-center gap-2.5">
+                <span class="w-4 h-4 rounded seat-king shrink-0"></span>
+                <div>
+                  <p class="text-xs font-semibold text-ink">Zone King</p>
+                  <p class="text-[11px] text-stoneMuted">โซนกลาง แถว 6–9</p>
+                </div>
+              </div>
+              <span class="text-sm font-semibold text-ink">179 ฿</span>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-xl bg-ivory border border-hairline">
+              <div class="flex items-center gap-2.5">
+                <span class="w-4 h-4 rounded seat-suite shrink-0"></span>
+                <div>
+                  <p class="text-xs font-semibold text-ink">Zone Suite</p>
+                  <p class="text-[11px] text-stoneMuted">โซนกลาง แถว 1–5</p>
+                </div>
+              </div>
+              <span class="text-sm font-semibold text-crimson">199 ฿</span>
+            </div>
+          </div>
+
+          <!-- Status Legend -->
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 pt-3.5 border-t border-hairline text-xs text-stoneMuted">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded seat-selected inline-block"></span> กำลังเลือก
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded seat-pending inline-block"></span> รอชำระเงิน / ตรวจสลิป
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded seat-sold inline-block"></span> จองแล้ว
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded seat-mine inline-block"></span> ที่นั่งของฉัน
+            </span>
+          </div>
+        </div>
+
+        <!-- Interactive Seat Map Canvas Container -->
+        <div class="luxury-card rounded-2xl overflow-hidden">
+          <div class="px-4 py-2.5 bg-linen/70 border-b border-hairline flex items-center justify-between text-xs text-stoneMuted">
+            <span id="activeShowtimeLabel" class="font-medium text-ink">วันศุกร์ที่ 19 กุมภาพันธ์ 2570 • รอบที่ 1 (รอยืนยันเวลา)</span>
+            <span class="hidden sm:inline">ลากเพื่อเลื่อน หรือใช้ปุ่มซูมด้านบน</span>
+          </div>
+
+          <div
+            id="seatViewport"
+            class="seat-viewport relative w-full overflow-x-auto overflow-y-hidden py-7 px-4 min-h-[420px] flex justify-center"
+          >
+            <div id="seatMapWrapper" class="inline-block origin-top transition-transform duration-150">
+              <!-- STAGE -->
+              <div class="mx-auto mb-8 max-w-[680px]">
+                <div class="stage-arch rounded-b-[28px] rounded-t-md py-3.5 px-8 text-center">
+                  <span class="font-display tracking-[0.38em] text-sm sm:text-base font-semibold text-ivory">
+                    S T A G E
+                  </span>
+                  <p class="text-[10px] tracking-[0.2em] text-goldBright/90 uppercase mt-0.5">
+                    เวทีการแสดง
+                  </p>
+                </div>
+              </div>
+
+              <!-- 9 ROWS CONTAINER -->
+              <div id="seatRowsContainer" class="flex flex-col items-center gap-2">
+                <!-- Rendered dynamically by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN (4 COLS): RESERVATION FORM & SUMMARY -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-24">
+        <div class="luxury-card rounded-2xl p-5 sm:p-6">
+          <div class="pb-4 border-b border-hairline">
+            <p class="text-[11px] uppercase tracking-[0.2em] text-crimson font-semibold">Reservation Summary</p>
+            <h2 class="font-serifTh text-xl font-semibold text-ink mt-0.5">สรุปรายการและข้อมูลผู้จอง</h2>
+          </div>
+
+          <!-- Selected Seats Display -->
+          <div class="mt-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-stoneMuted">ที่นั่งที่เลือก (<span id="selectedCount">0</span> ที่นั่ง)</span>
+              <button
+                id="btnClearSeats"
+                type="button"
+                class="hidden text-xs text-crimson hover:underline font-medium"
+              >
+                ล้างที่นั่ง
+              </button>
+            </div>
+
+            <div
+              id="selectedSeatsBox"
+              class="min-h-[60px] rounded-xl bg-ivory border border-dashed border-hairline p-3 flex flex-wrap gap-1.5 items-center"
+            >
+              <span class="text-xs text-stoneMuted">กรุณาคลิกเลือกที่นั่งบนผังด้านซ้าย</span>
+            </div>
+
+            <!-- Total Price Breakdown -->
+            <div class="mt-4 pt-3.5 border-t border-hairline flex items-baseline justify-between">
+              <span class="text-sm text-stoneMuted font-medium">ยอดชำระสุทธิ</span>
+              <div class="text-right">
+                <span id="totalPriceDisplay" class="font-display text-2xl font-bold text-crimson">0</span>
+                <span class="text-xs text-stoneMuted ml-1">บาท</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Guest Details Form -->
+          <form id="bookingForm" class="mt-5 space-y-3.5" novalidate>
+            <div>
+              <label for="customerName" class="block text-xs font-medium text-ink mb-1">
+                ชื่อ–นามสกุล <span class="text-crimson">*</span>
+              </label>
+              <input
+                id="customerName"
+                type="text"
+                required
+                maxlength="120"
+                placeholder="เช่น นายนัวเนียร์ สามสิบห้า"
+                class="luxury-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+              />
+            </div>
+
+            <div>
+              <label for="customerFaculty" class="block text-xs font-medium text-ink mb-1">
+                คณะ / สังกัด (บุคคลภายนอกใส่ "-")
+              </label>
+              <input
+                id="customerFaculty"
+                type="text"
+                maxlength="120"
+                placeholder="เช่น คณะวิศวกรรมศาสตร์ หรือ บุคคลทั่วไป"
+                class="luxury-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+              />
+            </div>
+
+            <div>
+              <label for="customerEmail" class="block text-xs font-medium text-ink mb-1">
+                อีเมลสำหรับรับบัตร E-Ticket <span class="text-crimson">*</span>
+              </label>
+              <input
+                id="customerEmail"
+                type="email"
+                required
+                maxlength="120"
+                placeholder="name@example.com"
+                class="luxury-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+              />
+            </div>
+
+            <div>
+              <label for="customerPhone" class="block text-xs font-medium text-ink mb-1">
+                หมายเลขโทรศัพท์ติดต่อ <span class="text-crimson">*</span>
+              </label>
+              <input
+                id="customerPhone"
+                type="tel"
+                required
+                maxlength="15"
+                placeholder="08X-XXX-XXXX"
+                class="luxury-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+              />
+            </div>
+
+            <!-- Anti-Bot / Privacy Consent Checkbox -->
+            <label class="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
+              <input
+                id="humanCheck"
+                type="checkbox"
+                class="mt-1 w-4 h-4 rounded border-hairline accent-crimson cursor-pointer"
+              />
+              <span class="text-xs text-stoneMuted leading-relaxed">
+                ยืนยันข้อมูลถูกต้องและยินยอมให้ใช้ข้อมูลเพื่อออกบัตรเข้าชมและตรวจสอบการชำระเงินตามมาตรฐาน PDPA
+              </span>
+            </label>
+
+            <button
+              id="btnSubmitBooking"
+              type="submit"
+              disabled
+              class="w-full mt-2 py-3.5 px-5 rounded-xl bg-crimson hover:bg-crimsonDeep disabled:bg-stoneMuted/35 disabled:cursor-not-allowed text-white font-semibold text-sm tracking-wide transition shadow-sm"
+            >
+              ยืนยันที่นั่งและรับ QR ชำระเงิน
+            </button>
+          </form>
+
+          <p class="mt-3.5 text-[11px] text-stoneMuted text-center leading-relaxed">
+            เมื่อกดยืนยัน ที่นั่งจะถูกล็อกสิทธิ์ไว้ <strong class="text-ink">15 นาที</strong> ในสถานะรอชำระเงิน
+            หากไม่ส่งสลิปภายในกำหนด ที่นั่งจะคืนสู่ระบบอัตโนมัติ
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ==================== FOOTER (WITH HIDDEN 5-TAP ADMIN TRIGGER) ==================== -->
+  <footer class="mt-12 border-t border-hairline bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stoneMuted">
+      <div class="text-center sm:text-left">
+        <p
+          id="footerBrandTrigger"
+          class="font-display font-semibold text-ink tracking-wider select-none cursor-default"
+        >
+          CHECK IN NO CHECK OUT THE MUSICAL by NourNeer35
+        </p>
+        <p class="mt-1">
+          ห้องประชุมชั้น 4 อาคาร 50 ปี วิศวะรวมใจ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยขอนแก่น
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        <a
+          href="https://www.facebook.com/search/top?q=NourNeer%20%E0%B8%A5%E0%B8%B0%E0%B8%84%E0%B8%A3%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B9%80%E0%B8%9E%E0%B8%93%E0%B8%B5%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%A7%E0%B8%B4%E0%B8%A8%E0%B8%A7%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1%E0%B8%A8%E0%B8%B2%E0%B8%AA%E0%B8%95%E0%B8%A3%E0%B9%8C"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hover:text-crimson transition"
+        >
+          Facebook: NourNeer | ละครประเพณีคณะวิศวกรรมศาสตร์ มข.
+        </a>
+        <span class="text-hairline">|</span>
+        <button id="btnFooterSecurity" type="button" class="hover:text-ink transition">
+          นโยบายความปลอดภัยข้อมูล
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== PAYMENT & SLIP VERIFICATION MODAL ==================== -->
+  <div id="paymentModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-ink/55 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-white rounded-2xl w-full max-w-lg my-auto overflow-hidden shadow-2xl border border-hairline">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-ivory border-b border-hairline flex items-center justify-between">
+        <div>
+          <p id="paymentModalSub" class="text-[11px] uppercase tracking-widest text-crimson font-semibold">ขั้นตอนที่ 1 จาก 2</p>
+          <h3 id="paymentModalTitle" class="font-serifTh text-lg font-semibold text-ink">ชำระเงินผ่าน PromptPay QR Code</h3>
+        </div>
+        <button
+          id="btnClosePaymentModal"
+          type="button"
+          class="w-8 h-8 rounded-full hover:bg-linen text-stoneMuted hover:text-ink flex items-center justify-center transition"
+          aria-label="ปิดหน้าต่าง"
+        >✕</button>
+      </div>
+
+      <!-- STEP 1: QR CODE PAYMENT -->
+      <div id="stepQr" class="p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs">
+          <span class="text-amber-900 font-medium">สถานะ: ยังไม่ได้ชำระเงิน (ล็อกที่นั่งชั่วคราว)</span>
+          <span id="countdownDisplay" class="font-mono font-bold text-crimson text-sm">15:00</span>
+        </div>
+
+        <div class="text-center py-2">
+          <div class="inline-block p-4 rounded-2xl bg-white border border-hairline shadow-sm">
+            <p class="text-[11px] uppercase tracking-widest font-semibold text-[#113566] mb-2">THAI QR PAYMENT • PROMPTPAY</p>
+            <div id="promptpayQrBox" class="w-48 h-48 mx-auto flex items-center justify-center bg-ivory rounded-xl overflow-hidden"></div>
+            <p id="qrAccountName" class="text-xs font-medium text-ink mt-3">บัญชี: NourNeer35 KKU Engineering</p>
+            <p id="qrAmountText" class="font-display text-2xl font-bold text-crimson mt-1">0.00 บาท</p>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-ivory border border-hairline p-3.5 text-xs space-y-1.5">
+          <div class="flex justify-between">
+            <span class="text-stoneMuted">รหัสการจอง (Booking Ref)</span>
+            <span id="qrBookingRef" class="font-mono font-semibold text-ink">-</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stoneMuted">รอบการแสดง</span>
+            <span id="qrShowtimeText" class="font-medium text-ink text-right">-</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stoneMuted">หมายเลขที่นั่ง</span>
+            <span id="qrSeatsText" class="font-semibold text-crimson text-right">-</span>
+          </div>
+        </div>
+
+        <button
+          id="btnGoToUpload"
+          type="button"
+          class="w-full py-3.5 rounded-xl bg-crimson hover:bg-crimsonDeep text-white font-semibold text-sm transition"
+        >
+          ถัดไป: อัปโหลดสลิปโอนเงิน →
+        </button>
+      </div>
+
+      <!-- STEP 2: UPLOAD SLIP & VERIFY -->
+      <div id="stepUpload" class="hidden p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between text-xs bg-ivory border border-hairline rounded-xl px-4 py-2.5">
+          <span class="text-stoneMuted">ยอดที่ต้องโอน: <strong id="uploadAmountText" class="text-crimson">0 บาท</strong></span>
+          <span class="text-stoneMuted">เหลือเวลา: <strong id="countdownDisplayUpload" class="font-mono text-ink">15:00</strong></span>
+        </div>
+
+        <!-- Upload Dropzone -->
+        <label
+          for="slipFileInput"
+          class="block border-2 border-dashed border-hairline hover:border-crimson/60 rounded-2xl p-5 text-center cursor-pointer bg-ivory/60 hover:bg-ivory transition"
+        >
+          <input id="slipFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+          <div id="slipUploadPlaceholder" class="space-y-1.5 py-3">
+            <svg class="w-9 h-9 mx-auto text-stoneMuted" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+            <p class="text-sm font-semibold text-ink">คลิกเพื่อเลือกรูปภาพสลิปโอนเงิน</p>
+            <p class="text-xs text-stoneMuted">รองรับไฟล์ JPG, PNG, WebP (ขนาดไม่เกิน 5MB) ที่มี QR Code ชัดเจน</p>
+          </div>
+          <div id="slipPreviewBox" class="hidden space-y-2">
+            <img id="slipPreviewImg" alt="ตัวอย่างสลิป" class="max-h-56 mx-auto rounded-xl border border-hairline object-contain" />
+            <p id="slipFileName" class="text-xs text-stoneMuted"></p>
+          </div>
+        </label>
+
+        <!-- Hidden Sandbox Helper (Only visible if enabled by Admin in Settings) -->
+        <div id="sandboxTestHelpers" class="hidden rounded-xl bg-linen border border-hairline p-3 space-y-2">
+          <p class="text-[11px] font-semibold text-ink">โหมดทดสอบสำหรับทีมพัฒนา (สร้างสลิปจำลอง):</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-sim-slip="VALID" class="btnSimSlip py-1.5 px-2 rounded-lg bg-white border border-hairline hover:border-emerald-600 text-[11px] font-medium text-emerald-800">สลิปจริง (ผ่าน)</button>
+            <button type="button" data-sim-slip="FAKE" class="btnSimSlip py-1.5 px-2 rounded-lg bg-white border border-hairline hover:border-crimson text-[11px] font-medium text-crimson">สลิปปลอม/ไม่มี QR</button>
+            <button type="button" data-sim-slip="DUP" class="btnSimSlip py-1.5 px-2 rounded-lg bg-white border border-hairline hover:border-amber-600 text-[11px] font-medium text-amber-800">สลิปใช้ซ้ำ</button>
+          </div>
+        </div>
+
+        <div class="flex gap-2.5 pt-1">
+          <button
+            id="btnBackToQr"
+            type="button"
+            class="px-4 py-3 rounded-xl border border-hairline bg-white hover:bg-linen text-xs font-semibold text-ink transition"
+          >
+            ← ดู QR อีกครั้ง
+          </button>
+          <button
+            id="btnSubmitSlip"
+            type="button"
+            disabled
+            class="flex-1 py-3 rounded-xl bg-crimson hover:bg-crimsonDeep disabled:bg-stoneMuted/35 disabled:cursor-not-allowed text-white font-semibold text-sm transition"
+          >
+            ยืนยันส่งสลิปเพื่อตรวจสอบ
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 3: WAITING VERIFY (PASSED AUTO-SCREEN, AWAITING FINANCE APPROVAL) -->
+      <div id="stepWaiting" class="hidden p-6 text-center space-y-4">
+        <div class="w-14 h-14 mx-auto rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+          </svg>
+        </div>
+        <div>
+          <h4 class="font-serifTh text-lg font-semibold text-ink">ได้รับสลิปและผ่านการตรวจสอบเบื้องต้นแล้ว</h4>
+          <p class="text-xs text-stoneMuted mt-1.5 leading-relaxed">
+            ระบบได้ตรวจสอบโครงสร้าง Mini-QR มาตรฐานธนาคารและบันทึกสิทธิ์ที่นั่งของท่านเรียบร้อยแล้ว
+            ขณะนี้อยู่ระหว่างรอฝ่ายการเงินยืนยันยอดเข้าบัญชี และจะจัดส่งบัตร E-Ticket ไปยังอีเมลของท่านโดยอัตโนมัติ
+          </p>
+        </div>
+        <div class="rounded-xl bg-ivory border border-hairline p-3.5 text-xs text-left space-y-1.5">
+          <div class="flex justify-between">
+            <span class="text-stoneMuted">หมายเลขการจอง</span>
+            <span id="waitingBookingRef" class="font-mono font-semibold text-ink">-</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stoneMuted">รหัสอ้างอิงสลิป (TransRef)</span>
+            <span id="waitingTransRef" class="font-mono text-ink truncate max-w-[190px]">-</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stoneMuted">สถานะปัจจุบัน</span>
+            <span class="font-semibold text-amber-700">รอเจ้าหน้าที่ยืนยันยอดเงิน</span>
+          </div>
+        </div>
+        <div class="flex gap-2.5">
+          <button
+            id="btnCheckWaitingStatus"
+            type="button"
+            class="flex-1 py-2.5 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition"
+          >
+            รีเฟรชสถานะล่าสุด
+          </button>
+          <button
+            id="btnCloseWaiting"
+            type="button"
+            class="px-4 py-2.5 rounded-xl border border-hairline hover:bg-linen text-xs font-semibold text-ink transition"
+          >
+            ปิดหน้าต่าง
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 4: SUCCESS & E-TICKET (COMPLETE WITH SIGNED CHECK-IN QR) -->
+      <div id="stepSuccess" class="hidden p-5 sm:p-6 space-y-4">
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center">
+          <p class="text-sm font-semibold text-emerald-900">
+            การชำระเงินเสร็จสิ้นและยืนยันการจองเรียบร้อยแล้ว
+          </p>
+          <p class="text-xs text-emerald-700 mt-1">
+            ระบบได้ส่งบัตร E-Ticket ไปยังอีเมล <span id="ticketSentEmail" class="font-semibold">-</span> แล้ว
+          </p>
+        </div>
+
+        <!-- Luxury E-Ticket Card -->
+        <div class="rounded-2xl overflow-hidden border border-hairline shadow-md">
+          <div class="bg-gradient-to-br from-crimson to-crimsonDeep text-white p-5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-[10px] uppercase tracking-[0.22em] text-goldBright">Official E-Ticket • Admit One</p>
+                <h4 class="font-display text-lg font-semibold mt-0.5">Mini Theatre by NourNeer35</h4>
+              </div>
+              <span id="ticketRefBadge" class="font-mono text-[11px] bg-white/15 px-2.5 py-1 rounded-md">-</span>
+            </div>
+            <div class="mt-4 pt-4 border-t border-white/15 grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <p class="text-white/65 text-[10px] uppercase">ผู้เข้าชม</p>
+                <p id="ticketCustomerName" class="font-semibold mt-0.5">-</p>
+              </div>
+              <div class="text-right">
+                <p class="text-white/65 text-[10px] uppercase">หมายเลขที่นั่ง</p>
+                <p id="ticketSeats" class="font-display text-lg font-bold text-goldBright leading-tight mt-0.5">-</p>
+              </div>
+              <div class="col-span-2">
+                <p class="text-white/65 text-[10px] uppercase">วันและรอบการแสดง</p>
+                <p id="ticketShowtime" class="font-medium mt-0.5">-</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-ivory p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-dashed border-hairline">
+            <div class="text-xs space-y-1.5 text-center sm:text-left">
+              <p class="font-semibold text-ink">สถานที่จัดแสดง &amp; จุดลงทะเบียน</p>
+              <p class="text-stoneMuted">ห้องประชุม ชั้น 4 อาคาร 50 ปี วิศวะรวมใจ</p>
+              <p class="text-[11px] text-stoneMuted">กรุณาแสดง QR Code นี้ให้ทีมงานสแกนผ่านระบบ Check-in หน้างาน (ใช้สิทธิ์ได้ 1 ครั้งต่อใบ)</p>
+              <div class="pt-1.5">
+                <button
+                  id="btnDownloadTicketQr"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-linen border border-hairline text-[11px] font-semibold text-ink transition"
+                >
+                  <svg class="w-3.5 h-3.5 text-crimson" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                  </svg>
+                  <span>บันทึกภาพ QR ตั๋ว</span>
+                </button>
+              </div>
+            </div>
+            <div id="ticketCheckinQr" class="w-36 h-36 bg-white p-2 rounded-xl border border-hairline shrink-0 flex items-center justify-center shadow-sm"></div>
+          </div>
+        </div>
+
+        <button
+          id="btnDoneSuccess"
+          type="button"
+          class="w-full py-3 rounded-xl bg-ink hover:bg-ink/90 text-white text-sm font-semibold transition"
+        >
+          เสร็จสิ้นและกลับสู่หน้าหลัก
+        </button>
+      </div>
+
+      <!-- STEP 5: ERROR STATE (EXACT REQUIRED THAI MESSAGE) -->
+      <div id="stepError" class="hidden p-6 text-center space-y-4">
+        <div class="w-14 h-14 mx-auto rounded-full bg-red-50 border border-red-200 flex items-center justify-center text-crimson">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+        </div>
+
+        <h4 class="font-serifTh text-lg font-semibold text-crimson">ไม่สามารถตรวจสอบสลิปได้</h4>
+
+        <div class="rounded-xl bg-red-50/70 border border-red-200 p-4 text-left">
+          <p id="slipErrorExactMessage" class="text-xs sm:text-sm text-ink leading-relaxed font-medium"></p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button
+            id="btnRetryUpload"
+            type="button"
+            class="flex-1 py-2.5 rounded-xl bg-crimson hover:bg-crimsonDeep text-white text-xs font-semibold transition"
+          >
+            ลองอัปโหลดสลิปใหม่อีกครั้ง
+          </button>
+          <a
+            href="https://www.facebook.com/search/top?q=NourNeer%20%E0%B8%A5%E0%B8%B0%E0%B8%84%E0%B8%A3%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B9%80%E0%B8%9E%E0%B8%93%E0%B8%B5%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%A7%E0%B8%B4%E0%B8%A8%E0%B8%A7%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1%E0%B8%A8%E0%B8%B2%E0%B8%AA%E0%B8%95%E0%B8%A3%E0%B9%8C"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex-1 py-2.5 px-3 rounded-xl border border-hairline bg-white hover:bg-linen text-xs font-semibold text-ink transition inline-flex items-center justify-center"
+          >
+            ติดต่อเพจ Facebook NourNeer
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CHECK MY BOOKINGS MODAL (WITH EMAIL VERIFICATION) ==================== -->
+  <div id="myTicketsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-ink/55 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl border border-hairline">
+      <div class="px-5 py-4 bg-ivory border-b border-hairline flex items-center justify-between">
+        <div>
+          <p class="text-[11px] uppercase tracking-widest text-crimson font-semibold">Booking Lookup</p>
+          <h3 class="font-serifTh text-lg font-semibold text-ink">ตรวจสอบสถานะการจองและบัตร E-Ticket</h3>
+        </div>
+        <button id="btnCloseMyTickets" type="button" class="w-8 h-8 rounded-full hover:bg-linen text-stoneMuted hover:text-ink flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Secure Lookup Form (Requires BOTH Booking Ref + Email) -->
+        <form id="lookupBookingForm" class="rounded-xl bg-ivory border border-hairline p-4 space-y-3">
+          <p class="text-xs font-semibold text-ink">ค้นหาด้วยรหัสการจองและอีเมลที่ใช้สมัคร</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input
+              id="lookupRefInput"
+              type="text"
+              required
+              placeholder="รหัสการจอง เช่น NN35-XXXXXX"
+              class="luxury-input rounded-xl px-3 py-2 text-xs uppercase"
+            />
+            <input
+              id="lookupEmailInput"
+              type="email"
+              required
+              placeholder="อีเมลที่ใช้จอง"
+              class="luxury-input rounded-xl px-3 py-2 text-xs"
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full py-2.5 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition"
+          >
+            ตรวจสอบสถานะการจอง
+          </button>
+        </form>
+
+        <!-- Current Session Bookings -->
+        <div>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-stoneMuted mb-2.5">รายการจองในเซสชันนี้</h4>
+          <div id="myTicketsList" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SECURITY & PDPA INFORMATION MODAL ==================== -->
+  <div id="securityModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/55 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl border border-hairline">
+      <div class="px-5 py-4 bg-ivory border-b border-hairline flex items-center justify-between">
+        <div>
+          <p class="text-[11px] uppercase tracking-widest text-crimson font-semibold">Data Protection &amp; Cybersecurity</p>
+          <h3 class="font-serifTh text-lg font-semibold text-ink">มาตรฐานความปลอดภัยข้อมูลผู้จอง</h3>
+        </div>
+        <button id="btnCloseSecurity" type="button" class="w-8 h-8 rounded-full hover:bg-linen text-stoneMuted hover:text-ink flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs sm:text-sm text-stoneMuted leading-relaxed">
+        <p class="text-ink font-semibold">มาตรการคุ้มครองข้อมูลส่วนบุคคลและป้องกันการโจรกรรมทางไซเบอร์:</p>
+        <ul class="space-y-2 list-disc pl-5">
+          <li><strong class="text-ink">Row Level Security (RLS):</strong> หน้าเว็บสาธารณะรับข้อมูลเฉพาะสถานะที่นั่ง (ว่าง/รอชำระ/จองแล้ว) ไม่มีสิทธิ์ดึงชื่อ อีเมล เบอร์โทร หรือสลิปของลูกค้ารายอื่น</li>
+          <li><strong class="text-ink">Private Slip Storage &amp; Signed URL:</strong> รูปภาพสลิปโอนเงินจัดเก็บแบบส่วนตัว เข้าถึงได้เฉพาะเจ้าหน้าที่ฝ่ายการเงินที่ยืนยันตัวตนแล้วเท่านั้น</li>
+          <li><strong class="text-ink">Signed E-Ticket QR &amp; One-Time Check-in:</strong> บัตรเข้าชมมีลายเซ็นตรวจสอบความถูกต้อง ป้องกันการปลอมแปลงและป้องกันการใช้ตั๋วซ้ำหน้างาน</li>
+          <li><strong class="text-ink">PDPA Data Retention:</strong> ข้อมูลส่วนบุคคลและหลักฐานการโอนเงินใช้เพื่อยืนยันสิทธิ์เข้าชมเท่านั้น และจะถูกลบออกจากระบบหลังจบการแสดง</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN DASHBOARD MODAL (PATTERN B + CHECK-IN SCANNER) ==================== -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-ink/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-hairline">
+      <div class="px-5 py-4 bg-ink text-ivory flex items-center justify-between">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.22em] text-goldBright">Authorized Staff Only</p>
+          <h3 class="font-serifTh text-lg font-semibold">ระบบจัดการหลังบ้าน ตรวจสลิป และสแกนตั๋วเข้างาน</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnAdminLogout" type="button" class="hidden px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition">
+            ออกจากระบบ
+          </button>
+          <button id="btnCloseAdmin" type="button" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center">✕</button>
+        </div>
+      </div>
+
+      <!-- Admin Login View (Blank Inputs, No Exposed Hints) -->
+      <div id="adminLoginView" class="p-8 max-w-md mx-auto w-full my-6">
+        <div class="text-center mb-6">
+          <h4 class="font-serifTh text-xl font-semibold text-ink">ยืนยันตัวตนเจ้าหน้าที่</h4>
+          <p class="text-xs text-stoneMuted mt-1">กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าหน้าที่ที่ได้รับสิทธิ์</p>
+        </div>
+        <form id="adminLoginForm" class="space-y-4">
+          <div>
+            <label for="adminEmailInput" class="block text-xs font-medium text-ink mb-1">อีเมลเจ้าหน้าที่</label>
+            <input id="adminEmailInput" type="email" required autocomplete="username" class="luxury-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="adminPinInput" class="block text-xs font-medium text-ink mb-1">รหัสผ่าน</label>
+            <input id="adminPinInput" type="password" required autocomplete="current-password" class="luxury-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-crimson hover:bg-crimsonDeep text-white font-semibold text-sm transition">
+            เข้าสู่ระบบเจ้าหน้าที่
+          </button>
+        </form>
+      </div>
+
+      <!-- Admin Authenticated Dashboard View -->
+      <div id="adminDashboardView" class="hidden flex-1 flex flex-col overflow-hidden">
+        <!-- Admin Top Stats & Tabs -->
+        <div class="px-5 pt-4 pb-3 bg-ivory border-b border-hairline flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-admin-tab="bookings" data-finance-only="true" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-ink text-white">
+              รายการตรวจสลิปและคำสั่งจอง
+            </button>
+            <button type="button" data-admin-tab="scanner" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-hairline text-ink hover:bg-linen inline-flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 14.625h2.25v2.25h-2.25v-2.25zm4.5 0h2.25v2.25H18v-2.25zm-2.25 2.25H18v2.25h-2.25v-2.25zm2.25 2.25h2.25v2.25H18v-2.25zm-4.5 0h2.25v2.25h-2.25v-2.25z" />
+              </svg>
+              <span>สแกนตั๋วเข้างาน (Check-in)</span>
+            </button>
+            <button type="button" data-admin-tab="showtimes" data-finance-only="true" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-hairline text-ink hover:bg-linen">
+              แก้ไขเวลารอบแสดง (6 รอบ)
+            </button>
+            <button type="button" data-admin-tab="settings" data-finance-only="true" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-hairline text-ink hover:bg-linen">
+              ตั้งค่าระบบและ Endpoint
+            </button>
+          </div>
+
+          <div id="adminFinanceTools" class="text-xs text-stoneMuted flex items-center gap-3">
+            <span>โควตาเมล มข. คงเหลือ: <strong id="adminMailQuota" class="text-ink">1,000</strong>/1,000</span>
+            <button id="btnExportCsv" type="button" class="px-3 py-1.5 rounded-lg border border-hairline bg-white hover:bg-linen text-ink font-medium">
+              ส่งออกรายชื่อ CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 1: BOOKINGS & SLIP APPROVAL -->
+        <div id="adminTabBookings" class="p-5 overflow-y-auto space-y-4 flex-1">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-filter="ALL" class="admin-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-ink text-white">ทั้งหมด</button>
+              <button type="button" data-filter="WAITING_VERIFY" class="admin-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-linen text-ink">รอตรวจสลิป</button>
+              <button type="button" data-filter="PENDING_PAYMENT" class="admin-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-linen text-ink">ยังไม่ชำระเงิน</button>
+              <button type="button" data-filter="CONFIRMED" class="admin-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-linen text-ink">ยืนยันแล้ว</button>
+              <button type="button" data-filter="REJECTED" class="admin-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-linen text-ink">ปฏิเสธแล้ว</button>
+            </div>
+            <p id="adminSummaryStats" class="text-xs text-stoneMuted"></p>
+          </div>
+
+          <div id="adminBookingsList" class="space-y-3"></div>
+        </div>
+
+        <!-- TAB 2: TICKET QR CHECK-IN SCANNER -->
+        <div id="adminTabScanner" class="hidden p-5 overflow-y-auto space-y-5 flex-1">
+          <div class="rounded-xl bg-ivory border border-hairline p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex-1">
+              <label for="scannerShowtimeFilter" class="block text-[11px] font-semibold uppercase tracking-wider text-stoneMuted mb-1">
+                เลือกรอบการแสดงที่กำลังเปิดตรวจหน้าประตู
+              </label>
+              <select id="scannerShowtimeFilter" class="luxury-input w-full md:max-w-md rounded-xl px-3.5 py-2 text-xs font-medium">
+                <option value="ALL">ตรวจรับตั๋วทุกรอบการแสดง (ไม่จำกัดรอบ)</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-4 text-right">
+              <div>
+                <p class="text-[11px] text-stoneMuted">เช็กอินเข้างานแล้ว</p>
+                <p id="scannerStats" class="text-base font-bold text-emerald-700">0 / 0 บัตร</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Live Camera Scanner Column -->
+            <div class="lg:col-span-7 space-y-3">
+              <div class="rounded-2xl overflow-hidden bg-ink border border-hairline relative aspect-[4/3] flex items-center justify-center">
+                <video id="scannerVideo" playsinline muted class="w-full h-full object-cover hidden"></video>
+                <canvas id="scannerCanvas" class="hidden"></canvas>
+
+                <div id="scannerIdlePlaceholder" class="text-center p-6 space-y-2.5 text-ivory/80">
+                  <svg class="w-12 h-12 mx-auto text-goldBright/80" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                  </svg>
+                  <p class="text-sm font-semibold text-white">พร้อมสแกน QR Code บัตรอิเล็กทรอนิกส์</p>
+                  <p class="text-xs text-ivory/70 max-w-xs mx-auto">
+                    กดปุ่ม "เปิดกล้องสแกน QR" ด้านล่าง เพื่อสแกนบัตรจากหน้าจอมือถือผู้เข้าชม
+                  </p>
+                </div>
+
+                <div id="scannerAimOverlay" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <div class="w-48 h-48 sm:w-56 sm:h-56 border-2 border-goldBright rounded-2xl shadow-[0_0_0_9999px_rgba(28,25,23,0.45)] relative">
+                    <span class="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-medium text-white bg-ink/80 px-3 py-1 rounded-full">
+                      จัด QR Code ให้อยู่ในกรอบ
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2.5">
+                <button
+                  id="btnStartCamera"
+                  type="button"
+                  class="flex-1 py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold transition"
+                >
+                  เปิดกล้องสแกน QR
+                </button>
+                <button
+                  id="btnStopCamera"
+                  type="button"
+                  class="hidden flex-1 py-3 px-4 rounded-xl bg-crimson hover:bg-crimsonDeep text-white text-xs sm:text-sm font-semibold transition"
+                >
+                  ปิดกล้องสแกน
+                </button>
+                <label
+                  for="scannerFileInput"
+                  class="py-3 px-4 rounded-xl border border-hairline bg-white hover:bg-linen text-ink text-xs sm:text-sm font-semibold cursor-pointer transition inline-flex items-center justify-center"
+                >
+                  <input id="scannerFileInput" type="file" accept="image/*" class="hidden" />
+                  อัปโหลดภาพ QR ตั๋ว
+                </label>
+              </div>
+              <p class="text-[11px] text-stoneMuted">
+                หมายเหตุ: การเปิดกล้องต้องใช้งานผ่าน HTTPS (หรือ localhost) และอนุญาตสิทธิ์เข้าถึงกล้อง หากทดสอบในหน้าต่าง Preview ที่จำกัดสิทธิ์กล้อง สามารถใช้ปุ่ม "อัปโหลดภาพ QR ตั๋ว" หรือกรอกรหัสทางด้านขวาแทนได้ทันที
+              </p>
+            </div>
+
+            <!-- Manual Verification & Recent Check-in Log Column -->
+            <div class="lg:col-span-5 space-y-4">
+              <form id="scannerManualForm" class="rounded-xl bg-ivory border border-hairline p-4 space-y-3">
+                <h4 class="text-xs font-semibold text-ink">ตรวจสอบด้วยรหัสการจอง (กรณีสแกนกล้องไม่ได้)</h4>
+                <div class="flex gap-2">
+                  <input
+                    id="scannerManualInput"
+                    type="text"
+                    required
+                    placeholder="กรอกรหัสเช่น NN35-XXXXXX หรือวางโค้ด QR"
+                    class="luxury-input flex-1 rounded-xl px-3 py-2 text-xs uppercase"
+                  />
+                  <button
+                    type="submit"
+                    class="px-4 py-2 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-semibold shrink-0"
+                  >
+                    ตรวจตั๋ว
+                  </button>
+                </div>
+              </form>
+
+              <div class="rounded-xl bg-white border border-hairline p-4 space-y-2.5">
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-stoneMuted">ประวัติการสแกนล่าสุด</h4>
+                <div id="scannerRecentList" class="space-y-2 max-h-60 overflow-y-auto">
+                  <p class="text-xs text-stoneMuted text-center py-4">ยังไม่มีประวัติการสแกนในเซสชันนี้</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: EDIT 6 SHOWTIME LABELS -->
+        <div id="adminTabShowtimes" class="hidden p-5 overflow-y-auto space-y-4 flex-1">
+          <p class="text-xs text-stoneMuted">
+            สามารถแก้ไขเวลาแสดงทั้ง 6 รอบ (19 – 21 กุมภาพันธ์ 2570) ได้ที่นี่ เมื่อกดบันทึกตัวเลือกบนหน้าเว็บไซต์จะอัปเดตทันที
+          </p>
+          <div id="adminShowtimesEditor" class="space-y-3"></div>
+        </div>
+
+        <!-- TAB 4: SYSTEM SETTINGS & PRODUCTION API ENDPOINT -->
+        <div id="adminTabSettings" class="hidden p-5 overflow-y-auto space-y-5 flex-1">
+          <div class="rounded-xl bg-ivory border border-hairline p-4 space-y-3">
+            <h4 class="text-sm font-semibold text-ink">เชื่อมต่อ Backend API Endpoint (Production)</h4>
+            <p class="text-xs text-stoneMuted">
+              โหมดปัจจุบัน: <strong id="currentBackendModeLabel" class="text-crimson">โหมดทดสอบในเครื่อง (Sandbox)</strong>
+            </p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="apiBaseUrlInput"
+                type="url"
+                placeholder="https://your-project.pages.dev/api (เว้นว่างเพื่อใช้ Sandbox)"
+                class="luxury-input flex-1 rounded-xl px-3.5 py-2 text-xs"
+              />
+              <button id="btnSaveApiConfig" type="button" class="px-4 py-2 rounded-xl bg-ink text-white text-xs font-semibold">
+                บันทึก Endpoint
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-ivory border border-hairline p-4 space-y-3">
+            <h4 class="text-sm font-semibold text-ink">ตั้งค่าบัญชีรับเงิน PromptPay</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="cfgPromptPayId" class="block text-xs text-stoneMuted mb-1">หมายเลขพร้อมเพย์ (เบอร์โทร 10 หลัก หรือ บัตร ปชช. 13 หลัก)</label>
+                <input id="cfgPromptPayId" type="text" value="0812345678" class="luxury-input w-full rounded-xl px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label for="cfgAccountName" class="block text-xs text-stoneMuted mb-1">ชื่อบัญชีที่แสดงหน้าชำระเงิน</label>
+                <input id="cfgAccountName" type="text" value="NourNeer35 KKU Engineering" class="luxury-input w-full rounded-xl px-3 py-2 text-xs" />
+              </div>
+            </div>
+            <button id="btnSavePromptPayConfig" type="button" class="px-4 py-2 rounded-xl bg-crimson text-white text-xs font-semibold">
+              อัปเดตข้อมูลพร้อมเพย์
+            </button>
+          </div>
+
+          <div class="rounded-xl bg-ivory border border-hairline p-4 flex items-center justify-between gap-4">
+            <div>
+              <h4 class="text-sm font-semibold text-ink">เปิดปุ่มสร้างสลิปจำลองในหน้าอัปโหลด (สำหรับทีมงานทดสอบ)</h4>
+              <p class="text-xs text-stoneMuted mt-0.5">ค่าเริ่มต้นปิดไว้เพื่อไม่ให้ผู้ใช้งานทั่วไปเห็น</p>
+            </div>
+            <input id="toggleSandboxSlipHelper" type="checkbox" class="w-5 h-5 accent-crimson cursor-pointer" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== IN-APP SLIP LIGHTBOX MODAL ==================== -->
+  <div id="slipLightboxModal" class="fixed inset-0 z-[55] hidden items-center justify-center p-4 bg-ink/75 backdrop-blur-sm">
+    <div class="relative bg-white rounded-2xl p-3 sm:p-4 max-w-2xl w-full max-h-[90vh] flex flex-col items-center shadow-2xl border border-hairline">
+      <div class="w-full flex items-center justify-between pb-2.5 mb-2.5 border-b border-hairline px-1">
+        <span id="slipLightboxTitle" class="text-xs font-semibold text-ink">ตรวจสอบภาพสลิปโอนเงิน</span>
+        <button id="btnCloseSlipLightbox" type="button" class="w-8 h-8 rounded-full hover:bg-linen text-stoneMuted hover:text-ink flex items-center justify-center">✕</button>
+      </div>
+      <div class="overflow-auto w-full flex justify-center">
+        <img id="slipLightboxImg" alt="ภาพสลิปขนาดเต็ม" class="max-h-[75vh] w-auto rounded-xl object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULL-SCREEN CHECK-IN RESULT OVERLAY (GREEN / RED) ==================== -->
+  <div id="checkinResultOverlay" class="fixed inset-0 z-[70] hidden items-center justify-center p-5 transition-colors duration-200">
+    <div class="max-w-md w-full text-center text-white space-y-5">
+      <div id="checkinResultIconBox" class="w-24 h-24 mx-auto rounded-full bg-white/20 border-4 border-white flex items-center justify-center shadow-lg">
+        <!-- SVG Checkmark or X injected dynamically -->
+      </div>
+
+      <div class="space-y-1.5">
+        <p class="text-xs uppercase tracking-[0.28em] font-semibold text-white/90">TICKET VERIFICATION</p>
+        <h2 id="checkinResultHeading" class="font-serifTh text-3xl sm:text-4xl font-bold text-white">ตั๋วถูกต้อง</h2>
+        <p id="checkinResultReason" class="text-sm sm:text-base text-white/95 font-medium leading-relaxed"></p>
+      </div>
+
+      <div id="checkinResultDetailsCard" class="hidden rounded-2xl bg-black/20 border border-white/25 p-5 text-left space-y-2.5 backdrop-blur-sm">
+        <div class="flex justify-between items-center text-xs border-b border-white/15 pb-2">
+          <span class="text-white/75">รหัสการจอง</span>
+          <span id="checkinDetailRef" class="font-mono font-bold text-sm text-white">-</span>
+        </div>
+        <div class="flex justify-between items-center text-xs">
+          <span class="text-white/75">ชื่อผู้เข้าชม</span>
+          <span id="checkinDetailName" class="font-semibold text-white text-right">-</span>
+        </div>
+        <div class="flex justify-between items-center text-xs">
+          <span class="text-white/75">รอบการแสดง</span>
+          <span id="checkinDetailShowtime" class="font-medium text-white text-right">-</span>
+        </div>
+        <div class="pt-2 border-t border-white/15 text-center">
+          <p class="text-[11px] uppercase tracking-wider text-white/75">หมายเลขที่นั่ง</p>
+          <p id="checkinDetailSeats" class="font-display text-2xl font-bold text-white tracking-wide mt-0.5">-</p>
+        </div>
+      </div>
+
+      <button
+        id="btnDismissCheckinResult"
+        type="button"
+        class="w-full py-4 px-6 rounded-2xl bg-white text-ink hover:bg-ivory font-bold text-base shadow-xl transition"
+      >
+        สแกนตั๋วใบถัดไป
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. EXACT SEATING MAP SPECIFICATION (9 ROWS, 300 SEATS, NO PRE-BLOCKED)
+    // =========================================================================
+    const SEAT_ROWS_SPEC = [
+      { row: 1, start: 1,   l: 6, c: 20, r: 6, gapAfter: false },
+      { row: 2, start: 33,  l: 6, c: 19, r: 6, gapAfter: false },
+      { row: 3, start: 64,  l: 6, c: 20, r: 6, gapAfter: false },
+      { row: 4, start: 96,  l: 6, c: 19, r: 6, gapAfter: true  },
+      { row: 5, start: 127, l: 7, c: 20, r: 7, gapAfter: false },
+      { row: 6, start: 161, l: 7, c: 19, r: 7, gapAfter: false },
+      { row: 7, start: 194, l: 8, c: 20, r: 8, gapAfter: false },
+      { row: 8, start: 230, l: 8, c: 19, r: 8, gapAfter: false },
+      { row: 9, start: 265, l: 8, c: 20, r: 8, gapAfter: false }
+    ];
+
+    const ZONES = {
+      QUEEN: { code: 'QUEEN', name: 'Zone Queen', price: 159, cssClass: 'seat-queen' },
+      KING:  { code: 'KING',  name: 'Zone King',  price: 179, cssClass: 'seat-king' },
+      SUITE: { code: 'SUITE', name: 'Zone Suite', price: 199, cssClass: 'seat-suite' }
+    };
+
+    const REJECT_REASONS = [
+      'ยอดเงินที่โอนไม่ตรงกับยอดที่ต้องชำระ',
+      'ไม่พบยอดเงินโอนเข้าบัญชีธนาคารของโครงการ',
+      'บัญชีผู้รับโอนปลายทางไม่ถูกต้อง',
+      'สลิปการโอนเงินนี้เคยถูกใช้งานในระบบไปแล้ว',
+      'ข้อมูลบนสลิปไม่ชัดเจนหรือไม่สามารถยืนยันตัวตนรายการได้'
+    ];
+
+    // Pre-compute Seat Lookup Table (1..300 -> Row, Block, Zone, Price)
+    // Numbering counts right-to-left per technical spec: start + l + c + r - 1 down to start
+    const SEAT_META_MAP = new Map();
+    const SEAT_ROW_LAYOUTS = SEAT_ROWS_SPEC.map((spec) => {
+      const totalInRow = spec.l + spec.c + spec.r;
+      let currentNum = spec.start + totalInRow - 1;
+
+      const buildBlock = (count, blockType) => {
+        const seats = [];
+        for (let i = 0; i < count; i++) {
+          let zone = ZONES.QUEEN;
+          if (blockType === 'c') {
+            zone = spec.row <= 5 ? ZONES.SUITE : ZONES.KING;
+          }
+          const meta = {
+            seatNumber: currentNum,
+            row: spec.row,
+            block: blockType,
+            zoneCode: zone.code,
+            zoneName: zone.name,
+            price: zone.price,
+            cssClass: zone.cssClass
+          };
+          SEAT_META_MAP.set(currentNum, meta);
+          seats.push(meta);
+          currentNum--;
+        }
+        return seats;
+      };
+
+      return {
+        row: spec.row,
+        gapAfter: spec.gapAfter,
+        left: buildBlock(spec.l, 'l'),
+        center: buildBlock(spec.c, 'c'),
+        right: buildBlock(spec.r, 'r')
+      };
+    });
+
+    // =========================================================================
+    // 2. UTILITIES: EMVCo CRC16, PROMPTPAY, BOT MINI-QR, SIGNED E-TICKET QR
+    // =========================================================================
+    function crc16CCITT(str) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          if ((crc & 0x8000) !== 0) {
+            crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+          } else {
+            crc = (crc << 1) & 0xFFFF;
+          }
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function tlv(id, value) {
+      return id + String(value.length).padStart(2, '0') + value;
+    }
+
+    function generatePromptPayPayload(targetId, amount) {
+      const cleaned = String(targetId || '').replace(/[^0-9]/g, '');
+      let formattedTarget = cleaned;
+      let targetTag = '01';
+      if (cleaned.length === 10 && cleaned.startsWith('0')) {
+        formattedTarget = '0066' + cleaned.slice(1);
+        targetTag = '01';
+      } else if (cleaned.length === 13) {
+        targetTag = '02';
+      } else {
+        formattedTarget = '0066812345678';
+        targetTag = '01';
+      }
+
+      const merchantInfo = tlv('00', 'A000000677010111') + tlv(targetTag, formattedTarget);
+      const payload =
+        tlv('00', '01') +
+        tlv('01', '12') +
+        tlv('29', merchantInfo) +
+        tlv('53', '764') +
+        tlv('54', Number(amount).toFixed(2)) +
+        tlv('58', 'TH') +
+        '6304';
+
+      return payload + crc16CCITT(payload);
+    }
+
+    function parseBotMiniQr(rawText) {
+      if (!rawText || typeof rawText !== 'string' || rawText.length < 24) {
+        return { valid: false, reason: 'ข้อมูล QR Code บนสลิปไม่ถูกต้องตามมาตรฐานธนาคาร' };
+      }
+
+      const crcIndex = rawText.lastIndexOf('6304');
+      if (crcIndex !== -1 && crcIndex + 8 === rawText.length) {
+        const bodyForCrc = rawText.slice(0, crcIndex + 4);
+        const embeddedCrc = rawText.slice(crcIndex + 4).toUpperCase();
+        const computedCrc = crc16CCITT(bodyForCrc);
+        if (embeddedCrc !== computedCrc) {
+          return { valid: false, reason: 'รหัสตรวจสอบความถูกต้อง (CRC16) บนสลิปไม่ถูกต้อง อาจมีการดัดแปลงภาพ' };
+        }
+      }
+
+      let sendingBank = 'TH-BANK';
+      let transRef = '';
+
+      try {
+        let idx = 0;
+        while (idx + 4 <= rawText.length) {
+          const tag = rawText.slice(idx, idx + 2);
+          const len = parseInt(rawText.slice(idx + 2, idx + 4), 10);
+          if (Number.isNaN(len) || idx + 4 + len > rawText.length) break;
+          const val = rawText.slice(idx + 4, idx + 4 + len);
+          if (tag === '00') {
+            let sIdx = 0;
+            while (sIdx + 4 <= val.length) {
+              const sTag = val.slice(sIdx, sIdx + 2);
+              const sLen = parseInt(val.slice(sIdx + 2, sIdx + 4), 10);
+              if (Number.isNaN(sLen) || sIdx + 4 + sLen > val.length) break;
+              const sVal = val.slice(sIdx + 4, sIdx + 4 + sLen);
+              if (sTag === '01') sendingBank = sVal;
+              if (sTag === '02') transRef = sVal;
+              sIdx += 4 + sLen;
+            }
+          }
+          idx += 4 + len;
+        }
+      } catch {
+        return { valid: false, reason: 'ไม่สามารถถอดรหัสข้อมูล Mini-QR จากสลิปได้' };
+      }
+
+      if (!transRef || transRef.length < 6) {
+        return { valid: false, reason: 'ไม่พบรหัสอ้างอิงธุรกรรมธนาคาร (TransRef) ใน QR Code บนสลิป' };
+      }
+
+      return { valid: true, sendingBank, transRef };
+    }
+
+    function buildStandardSlipErrorMessage(reason) {
+      return `ระบบไม่สามารถตรวจสอบสลิปของท่านได้ เนื่องจาก ${reason} กรุณาส่งข้อความไปที่เพจ Facebook NourNeer | ละครประเพณีคณะวิศวกรรมศาสตร์ มหาวิทยาลัยขอนแก่น เพื่อตรวจสอบสลิปอีกครั้ง`;
+    }
+
+    function renderQrInto(containerEl, text, size = 180) {
+      containerEl.innerHTML = '';
+      if (typeof window.QRCode !== 'undefined') {
+        new window.QRCode(containerEl, {
+          text,
+          width: size,
+          height: size,
+          colorDark: '#1C1917',
+          colorLight: '#FFFFFF',
+          correctLevel: window.QRCode.CorrectLevel.M
+        });
+      } else {
+        const fallback = document.createElement('div');
+        fallback.className = 'text-[11px] text-stoneMuted p-3 text-center';
+        fallback.textContent = 'ไม่สามารถโหลดไลบรารี QR ได้ กรุณาตรวจสอบอินเทอร์เน็ต';
+        containerEl.appendChild(fallback);
+      }
+    }
+
+    function escapeCsvCell(value) {
+      const str = String(value ?? '');
+      const safe = /^[=+\-@]/.test(str) ? `'${str}` : str;
+      return `"${safe.replace(/"/g, '""')}"`;
+    }
+
+    // Signed E-Ticket QR Code Generation & Verification (Anti-Forgery)
+    // Production note: Move signing to Backend HMAC-SHA256 using TICKET_SIGNING_SECRET in .env
+    function computeTicketSignature(bookingRef, showtimeId, seatsArr) {
+      const canonical = `NN35-TKT-SIG|${bookingRef}|${showtimeId}|${seatsArr.join(',')}`;
+      const part1 = crc16CCITT(canonical);
+      const part2 = crc16CCITT(canonical.split('').reverse().join('') + '|KKU');
+      return `${part1}${part2}`;
+    }
+
+    function buildSignedTicketQrPayload(booking) {
+      const sig = computeTicketSignature(booking.bookingRef, booking.showtimeId, booking.seats);
+      return `NN35TKT|${booking.bookingRef}|${booking.showtimeId}|${booking.seats.join(',')}|${sig}`;
+    }
+
+    function parseTicketQrPayload(rawText, allowPlainRef = false) {
+      const cleaned = String(rawText || '').trim();
+      if (!cleaned) {
+        return { validFormat: false, reason: 'ไม่พบข้อมูลรหัสตั๋วหรือ QR Code ในภาพ' };
+      }
+
+      if (cleaned.startsWith('NN35TKT|')) {
+        const parts = cleaned.split('|');
+        if (parts.length !== 5) {
+          return { validFormat: false, reason: 'โครงสร้าง QR Code ตั๋วไม่สมบูรณ์' };
+        }
+        const [, bookingRef, showtimeIdStr, seatsStr, providedSig] = parts;
+        const showtimeId = Number(showtimeIdStr);
+        const seatsArr = seatsStr.split(',').map(Number).filter((n) => !Number.isNaN(n));
+        const expectedSig = computeTicketSignature(bookingRef, showtimeId, seatsArr);
+        if (providedSig.toUpperCase() !== expectedSig.toUpperCase()) {
+          return { validFormat: false, reason: 'ลายเซ็นดิจิทัลบน QR Code ไม่ถูกต้อง (อาจเป็นตั๋วปลอมหรือถูกแก้ไขข้อมูล)' };
+        }
+        return { validFormat: true, isSignedQr: true, bookingRef, showtimeId, seats: seatsArr };
+      }
+
+      if (allowPlainRef && /^NN35-[A-Z0-9]{6}$/i.test(cleaned)) {
+        return { validFormat: true, isSignedQr: false, bookingRef: cleaned.toUpperCase() };
+      }
+
+      return { validFormat: false, reason: 'QR Code นี้ไม่ใช่บัตรเข้าชมที่ออกโดยระบบ Mini Theatre by NourNeer35' };
+    }
+
+    function playCheckinSound(isValid) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        if (isValid) {
+          [880, 1318.5].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+            gain.gain.setValueAtTime(0.18, now + idx * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.11);
+            osc.stop(now + idx * 0.11 + 0.24);
+          });
+        } else {
+          [220, 175].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+            gain.gain.setValueAtTime(0.15, now + idx * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.2);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.16);
+            osc.stop(now + idx * 0.16 + 0.22);
+          });
+        }
+        setTimeout(() => ctx.close().catch(() => {}), 700);
+      } catch {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    // =========================================================================
+    // 3. BACKEND SERVICE (SANDBOX + PRODUCTION API BRIDGE)
+    // =========================================================================
+    const BackendService = (() => {
+      let apiBaseUrl = '';
+      let promptPayId = '0812345678';
+      let accountName = 'NourNeer35 KKU Engineering';
+      let dailyMailQuota = 1000;
+
+      // 6 Showtimes across 19 - 21 Feb 2570 (2 rounds per day)
+      const showtimes = [
+        { id: 1, date: '2027-02-19', dateLabel: 'วันศุกร์ที่ 19 กุมภาพันธ์ 2570', round: 1, timeLabel: 'รอบที่ 1 (รอยืนยันเวลา)' },
+        { id: 2, date: '2027-02-19', dateLabel: 'วันศุกร์ที่ 19 กุมภาพันธ์ 2570', round: 2, timeLabel: 'รอบที่ 2 (รอยืนยันเวลา)' },
+        { id: 3, date: '2027-02-20', dateLabel: 'วันเสาร์ที่ 20 กุมภาพันธ์ 2570', round: 1, timeLabel: 'รอบที่ 1 (รอยืนยันเวลา)' },
+        { id: 4, date: '2027-02-20', dateLabel: 'วันเสาร์ที่ 20 กุมภาพันธ์ 2570', round: 2, timeLabel: 'รอบที่ 2 (รอยืนยันเวลา)' },
+        { id: 5, date: '2027-02-21', dateLabel: 'วันอาทิตย์ที่ 21 กุมภาพันธ์ 2570', round: 1, timeLabel: 'รอบที่ 1 (รอยืนยันเวลา)' },
+        { id: 6, date: '2027-02-21', dateLabel: 'วันอาทิตย์ที่ 21 กุมภาพันธ์ 2570', round: 2, timeLabel: 'รอบที่ 2 (รอยืนยันเวลา)' }
+      ];
+
+      // Zero pre-blocked seats: all 300 seats in all 6 rounds start available
+      const bookings = [];
+      const usedTransRefs = new Set(['202702190001ALREADYUSED99']);
+
+      function releaseExpiredLocks() {
+        const now = Date.now();
+        bookings.forEach((b) => {
+          if (b.status === 'PENDING_PAYMENT' && new Date(b.expiresAt).getTime() <= now) {
+            b.status = 'EXPIRED';
+          }
+        });
+      }
+
+      function generateBookingRef() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 6; i++) {
+          code += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return `NN35-${code}`;
+      }
+
+      return {
+        setApiBaseUrl(url) {
+          apiBaseUrl = (url || '').trim().replace(/\/$/, '');
+        },
+        getApiBaseUrl() {
+          return apiBaseUrl;
+        },
+        getPromptPayConfig() {
+          return { promptPayId, accountName };
+        },
+        setPromptPayConfig(id, name) {
+          if (id) promptPayId = id.trim();
+          if (name) accountName = name.trim();
+        },
+        getDailyMailQuota() {
+          return dailyMailQuota;
+        },
+        getShowtimes() {
+          return showtimes.map((s) => ({ ...s }));
+        },
+        getShowtimeById(id) {
+          return showtimes.find((s) => s.id === Number(id)) || showtimes[0];
+        },
+        updateShowtimeLabel(id, newLabel) {
+          const st = showtimes.find((s) => s.id === Number(id));
+          if (st && newLabel.trim()) {
+            st.timeLabel = newLabel.trim();
+            return { ...st };
+          }
+          return null;
+        },
+
+        // Public safe API: returns ONLY seatNumber & status (never customer PII)
+        async getPublicSeatStatuses(showtimeId) {
+          releaseExpiredLocks();
+          const map = new Map();
+          bookings.forEach((b) => {
+            if (b.showtimeId !== Number(showtimeId)) return;
+            if (b.status === 'CONFIRMED' || b.status === 'WAITING_VERIFY' || b.status === 'PENDING_PAYMENT') {
+              b.seats.forEach((seatNum) => {
+                map.set(seatNum, { status: b.status, bookingRef: b.bookingRef });
+              });
+            }
+          });
+          return map;
+        },
+
+        // Create booking & lock seats for 15 minutes (Server-side authoritative price)
+        async createBooking({ showtimeId, seats, customerName, faculty, email, phone }) {
+          releaseExpiredLocks();
+
+          const st = this.getShowtimeById(showtimeId);
+          if (!st) throw new Error('ไม่พบรอบการแสดงที่เลือก');
+          if (!Array.isArray(seats) || seats.length === 0) throw new Error('กรุณาเลือกอย่างน้อย 1 ที่นั่ง');
+
+          const occupied = await this.getPublicSeatStatuses(st.id);
+          const uniqueSeats = [...new Set(seats.map(Number))].sort((a, b) => a - b);
+          for (const sNum of uniqueSeats) {
+            if (!SEAT_META_MAP.has(sNum)) throw new Error(`ไม่พบหมายเลขที่นั่ง ${sNum}`);
+            if (occupied.has(sNum)) {
+              throw new Error(`ขออภัย ที่นั่งหมายเลข ${sNum} ถูกจองไปแล้วขณะที่คุณทำรายการ กรุณาเลือกที่นั่งใหม่`);
+            }
+          }
+
+          const totalAmount = uniqueSeats.reduce((sum, sNum) => sum + SEAT_META_MAP.get(sNum).price, 0);
+          const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
+          const newBooking = {
+            bookingRef: generateBookingRef(),
+            showtimeId: st.id,
+            showtimeDateLabel: st.dateLabel,
+            showtimeRoundLabel: st.timeLabel,
+            seats: uniqueSeats,
+            customerName: customerName.trim(),
+            faculty: (faculty || '-').trim() || '-',
+            email: email.trim(),
+            phone: phone.trim(),
+            totalAmount,
+            status: 'PENDING_PAYMENT',
+            rejectReason: null,
+            expiresAt,
+            createdAt: new Date().toISOString(),
+            checkedInAt: null,
+            checkedInBy: null,
+            slip: null
+          };
+
+          bookings.unshift(newBooking);
+          return { ...newBooking };
+        },
+
+        // Submit & auto-screen slip (Layer 1-4 Free Verification)
+        async submitSlip(bookingRef, { imageDataUrl, qrRawText }) {
+          releaseExpiredLocks();
+          const b = bookings.find((x) => x.bookingRef === bookingRef);
+          if (!b) throw new Error('ไม่พบรายการจองในระบบ');
+
+          if (b.status === 'EXPIRED' || new Date(b.expiresAt).getTime() <= Date.now()) {
+            b.status = 'EXPIRED';
+            return { ok: false, reason: 'เกินระยะเวลาที่กำหนดในการชำระเงิน (15 นาที)', allowRetry: false };
+          }
+
+          if (b.status !== 'PENDING_PAYMENT') {
+            return { ok: false, reason: 'รายการจองนี้ไม่อยู่ในสถานะรอชำระเงิน', allowRetry: false };
+          }
+
+          if (!qrRawText) {
+            return { ok: false, reason: 'ไม่พบ QR Code มาตรฐานธนาคารในรูปภาพ หรือรูปภาพไม่ชัดเจน', allowRetry: true };
+          }
+
+          const parsed = parseBotMiniQr(qrRawText);
+          if (!parsed.valid) {
+            return { ok: false, reason: parsed.reason, allowRetry: true };
+          }
+
+          if (usedTransRefs.has(parsed.transRef)) {
+            return { ok: false, reason: 'สลิปการโอนเงินนี้เคยถูกใช้งานในระบบไปแล้ว', allowRetry: true };
+          }
+
+          usedTransRefs.add(parsed.transRef);
+          b.status = 'WAITING_VERIFY';
+          b.slip = {
+            transRef: parsed.transRef,
+            sendingBank: parsed.sendingBank,
+            imageDataUrl,
+            uploadedAt: new Date().toISOString(),
+            verifiedAt: null
+          };
+
+          return { ok: true, booking: { ...b } };
+        },
+
+        async adminApproveBooking(bookingRef) {
+          const b = bookings.find((x) => x.bookingRef === bookingRef);
+          if (!b || b.status !== 'WAITING_VERIFY') throw new Error('ไม่สามารถอนุมัติรายการนี้ได้');
+          b.status = 'CONFIRMED';
+          b.rejectReason = null;
+          if (b.slip) b.slip.verifiedAt = new Date().toISOString();
+          dailyMailQuota = Math.max(0, dailyMailQuota - 1);
+          return { ...b };
+        },
+
+        async adminRejectBooking(bookingRef, reason) {
+          const b = bookings.find((x) => x.bookingRef === bookingRef);
+          if (!b || b.status !== 'WAITING_VERIFY') throw new Error('ไม่สามารถปฏิเสธรายการนี้ได้');
+          b.status = 'REJECTED';
+          b.rejectReason = (reason && reason.trim()) ? reason.trim() : 'ไม่สามารถตรวจสอบความถูกต้องของสลิปได้';
+          if (b.slip) b.slip.verifiedAt = new Date().toISOString();
+          return { ...b };
+        },
+
+        getBookingByRef(bookingRef, email = null, bypassEmailCheck = false) {
+          releaseExpiredLocks();
+          const b = bookings.find((x) => x.bookingRef.toUpperCase() === bookingRef.trim().toUpperCase());
+          if (!b) return null;
+          if (!bypassEmailCheck) {
+            if (!email || b.email.toLowerCase() !== email.trim().toLowerCase()) {
+              return null;
+            }
+          }
+          return { ...b };
+        },
+
+        // Authorized Gate Check-in Verification
+        async verifyAndCheckInTicket(rawInput, { expectedShowtimeId = 'ALL', staffEmail = 'staff', allowPlainRef = false } = {}) {
+          releaseExpiredLocks();
+          const parsed = parseTicketQrPayload(rawInput, allowPlainRef);
+          if (!parsed.validFormat) {
+            return { valid: false, code: 'INVALID_QR', reason: parsed.reason, booking: null };
+          }
+
+          const b = bookings.find((x) => x.bookingRef.toUpperCase() === parsed.bookingRef.toUpperCase());
+          if (!b) {
+            return { valid: false, code: 'NOT_FOUND', reason: 'ไม่พบข้อมูลตั๋วหรือรหัสการจองนี้ในฐานข้อมูล', booking: null };
+          }
+
+          if (parsed.isSignedQr) {
+            const dbSeatsKey = [...b.seats].sort((a, c) => a - c).join(',');
+            const qrSeatsKey = [...parsed.seats].sort((a, c) => a - c).join(',');
+            if (b.showtimeId !== parsed.showtimeId || dbSeatsKey !== qrSeatsKey) {
+              return { valid: false, code: 'DATA_MISMATCH', reason: 'ข้อมูลที่นั่งหรือรอบการแสดงบน QR Code ไม่ตรงกับฐานข้อมูล', booking: { ...b } };
+            }
+          }
+
+          if (b.status !== 'CONFIRMED') {
+            const statusLabels = {
+              PENDING_PAYMENT: 'ตั๋วนี้ยังไม่ได้ชำระเงิน (สถานะ: รอชำระเงิน)',
+              WAITING_VERIFY: 'ตั๋วนี้ยังไม่ได้รับการอนุมัติจากฝ่ายการเงิน (สถานะ: รอตรวจสลิป)',
+              REJECTED: 'ตั๋วนี้ถูกปฏิเสธการชำระเงินแล้ว',
+              EXPIRED: 'รายการจองนี้หมดอายุแล้ว'
+            };
+            return {
+              valid: false,
+              code: 'NOT_CONFIRMED',
+              reason: statusLabels[b.status] || 'สถานะตั๋วไม่สามารถใช้งานเข้างานได้',
+              booking: { ...b }
+            };
+          }
+
+          if (expectedShowtimeId !== 'ALL' && b.showtimeId !== Number(expectedShowtimeId)) {
+            return {
+              valid: false,
+              code: 'WRONG_SHOWTIME',
+              reason: `ตั๋วนี้เป็นของรอบอื่น (${b.showtimeDateLabel} • ${b.showtimeRoundLabel}) ไม่ตรงกับรอบที่กำลังเปิดตรวจ`,
+              booking: { ...b }
+            };
+          }
+
+          if (b.checkedInAt) {
+            const usedTime = new Date(b.checkedInAt).toLocaleTimeString('th-TH', {
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit'
+            });
+            return {
+              valid: false,
+              code: 'ALREADY_USED',
+              reason: `ตั๋วนี้ถูกสแกนเข้างานไปแล้วเมื่อเวลา ${usedTime} น. (ไม่สามารถใช้ซ้ำได้)`,
+              booking: { ...b }
+            };
+          }
+
+          b.checkedInAt = new Date().toISOString();
+          b.checkedInBy = staffEmail;
+          return {
+            valid: true,
+            code: 'OK',
+            reason: 'ยืนยันสิทธิ์เข้าชมการแสดงเรียบร้อยแล้ว',
+            booking: { ...b }
+          };
+        },
+
+        getAllBookingsForAdmin() {
+          releaseExpiredLocks();
+          return bookings.map((b) => ({ ...b }));
+        }
+      };
+    })();
+
+    // =========================================================================
+    // 4. APPLICATION STATE & UI HELPERS
+    // =========================================================================
+    const AppState = {
+      selectedDate: '2027-02-19',
+      selectedShowtimeId: 1,
+      selectedSeats: new Set(),
+      occupiedMap: new Map(),
+      myBookingRefs: [],
+      activeBooking: null,
+      uploadedSlipDataUrl: null,
+      uploadedSlipQrText: null,
+      countdownTimer: null,
+      zoomLevel: 1,
+      isAdminLoggedIn: false,
+      adminEmail: '',
+      adminRole: '',
+      adminActiveTab: 'bookings',
+      adminFilter: 'ALL',
+      enableSandboxSlipHelper: false,
+      scannerStream: null,
+      scannerRafId: null,
+      scannerCooldownUntil: 0,
+      scannerHistory: []
+    };
+
+    try {
+      const savedRefs = JSON.parse(sessionStorage.getItem('nn35_session_refs') || '[]');
+      if (Array.isArray(savedRefs)) AppState.myBookingRefs = savedRefs;
+    } catch { /* ignore storage errors */ }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colorMap = {
+        info: 'bg-ink text-white border-ink',
+        success: 'bg-emerald-800 text-white border-emerald-900',
+        warning: 'bg-amber-700 text-white border-amber-800',
+        error: 'bg-crimson text-white border-crimsonDeep'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-200 ${colorMap[type] || colorMap.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 220);
+      }, 3600);
+    }
+
+    function openModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function persistSessionRefs() {
+      try {
+        sessionStorage.setItem('nn35_session_refs', JSON.stringify(AppState.myBookingRefs));
+      } catch { /* ignore */ }
+      const badge = document.getElementById('myTicketsBadge');
+      if (!badge) return;
+      if (AppState.myBookingRefs.length > 0) {
+        badge.textContent = String(AppState.myBookingRefs.length);
+        badge.classList.remove('hidden');
+        badge.classList.add('inline-flex');
+      } else {
+        badge.classList.add('hidden');
+        badge.classList.remove('inline-flex');
+      }
+    }
+
+    // =========================================================================
+    // 5. SHOWTIME DROPDOWN & SEATING MAP RENDERING
+    // =========================================================================
+    function populateRoundDropdown() {
+      const roundSelect = document.getElementById('roundSelect');
+      const allShowtimes = BackendService.getShowtimes();
+      const matching = allShowtimes.filter((s) => s.date === AppState.selectedDate);
+
+      roundSelect.innerHTML = '';
+      matching.forEach((st) => {
+        const opt = document.createElement('option');
+        opt.value = String(st.id);
+        opt.textContent = st.timeLabel;
+        roundSelect.appendChild(opt);
+      });
+
+      if (matching.length > 0) {
+        const stillExists = matching.some((m) => m.id === AppState.selectedShowtimeId);
+        if (!stillExists) {
+          AppState.selectedShowtimeId = matching[0].id;
+        }
+        roundSelect.value = String(AppState.selectedShowtimeId);
+      }
+
+      updateActiveShowtimeHeader();
+    }
+
+    function updateActiveShowtimeHeader() {
+      const st = BackendService.getShowtimeById(AppState.selectedShowtimeId);
+      if (st) {
+        document.getElementById('activeShowtimeLabel').textContent = `${st.dateLabel} • ${st.timeLabel}`;
+      }
+    }
+
+    async function refreshSeatMap() {
+      try {
+        AppState.occupiedMap = await BackendService.getPublicSeatStatuses(AppState.selectedShowtimeId);
+        for (const sNum of [...AppState.selectedSeats]) {
+          if (AppState.occupiedMap.has(sNum)) {
+            AppState.selectedSeats.delete(sNum);
+          }
+        }
+        renderSeatMap();
+        renderSelectionSummary();
+      } catch (err) {
+        showToast(err.message || 'ไม่สามารถโหลดสถานะที่นั่งได้', 'error');
+      }
+    }
+
+    function renderSeatMap() {
+      const container = document.getElementById('seatRowsContainer');
+      container.innerHTML = '';
+
+      let occupiedCount = 0;
+
+      SEAT_ROW_LAYOUTS.forEach((rowData) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'flex items-center gap-3';
+
+        const lblLeft = document.createElement('span');
+        lblLeft.className = 'w-6 text-right text-[10px] font-semibold text-stoneMuted shrink-0';
+        lblLeft.textContent = `R${rowData.row}`;
+        rowEl.appendChild(lblLeft);
+
+        const renderBlockEl = (seatsList) => {
+          const blk = document.createElement('div');
+          blk.className = 'flex items-center gap-1';
+          seatsList.forEach((meta) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = String(meta.seatNumber);
+            btn.dataset.seat = String(meta.seatNumber);
+
+            const occ = AppState.occupiedMap.get(meta.seatNumber);
+            let cls = `seat-btn ${meta.cssClass}`;
+            let disabled = false;
+            let title = `ที่นั่ง ${meta.seatNumber} • ${meta.zoneName} (${meta.price} บาท)`;
+
+            if (occ) {
+              occupiedCount++;
+              disabled = true;
+              const isMine = AppState.myBookingRefs.includes(occ.bookingRef);
+              if (occ.status === 'CONFIRMED' && isMine) {
+                cls += ' seat-mine';
+                title = `ที่นั่ง ${meta.seatNumber} • จองสำเร็จแล้ว (ของคุณ)`;
+              } else if (occ.status === 'CONFIRMED') {
+                cls += ' seat-sold';
+                title = `ที่นั่ง ${meta.seatNumber} • จองแล้ว`;
+              } else {
+                cls += ' seat-pending';
+                title = `ที่นั่ง ${meta.seatNumber} • อยู่ระหว่างรอชำระเงิน / ตรวจสลิป`;
+              }
+            } else if (AppState.selectedSeats.has(meta.seatNumber)) {
+              cls += ' seat-selected';
+              title = `ที่นั่ง ${meta.seatNumber} • กำลังเลือก (${meta.price} บาท)`;
+            }
+
+            btn.className = cls;
+            btn.disabled = disabled;
+            btn.title = title;
+
+            if (!disabled) {
+              btn.addEventListener('click', () => toggleSeat(meta.seatNumber));
+            }
+            blk.appendChild(btn);
+          });
+          return blk;
+        };
+
+        rowEl.appendChild(renderBlockEl(rowData.left));
+
+        const aisleL = document.createElement('div');
+        aisleL.className = 'w-4 sm:w-5 shrink-0';
+        rowEl.appendChild(aisleL);
+
+        rowEl.appendChild(renderBlockEl(rowData.center));
+
+        const aisleR = document.createElement('div');
+        aisleR.className = 'w-4 sm:w-5 shrink-0';
+        rowEl.appendChild(aisleR);
+
+        rowEl.appendChild(renderBlockEl(rowData.right));
+
+        const lblRight = document.createElement('span');
+        lblRight.className = 'w-6 text-left text-[10px] font-semibold text-stoneMuted shrink-0';
+        lblRight.textContent = `R${rowData.row}`;
+        rowEl.appendChild(lblRight);
+
+        container.appendChild(rowEl);
+
+        if (rowData.gapAfter) {
+          const walkway = document.createElement('div');
+          walkway.className = 'w-full max-w-[780px] my-2.5 py-1.5 rounded-full bg-linen border border-hairline text-center text-[10px] tracking-[0.28em] text-stoneMuted font-medium';
+          walkway.textContent = '— ทางเดินกลาง (WALKWAY) —';
+          container.appendChild(walkway);
+        }
+      });
+
+      document.getElementById('availableCount').textContent = String(300 - occupiedCount);
+    }
+
+    function toggleSeat(seatNumber) {
+      if (AppState.selectedSeats.has(seatNumber)) {
+        AppState.selectedSeats.delete(seatNumber);
+      } else {
+        if (AppState.selectedSeats.size >= 10) {
+          showToast('สามารถเลือกได้สูงสุด 10 ที่นั่งต่อ 1 รายการจอง', 'warning');
+          return;
+        }
+        AppState.selectedSeats.add(seatNumber);
+      }
+      renderSeatMap();
+      renderSelectionSummary();
+    }
+
+    function renderSelectionSummary() {
+      const sorted = [...AppState.selectedSeats].sort((a, b) => a - b);
+      const countEl = document.getElementById('selectedCount');
+      const boxEl = document.getElementById('selectedSeatsBox');
+      const clearBtn = document.getElementById('btnClearSeats');
+      const totalEl = document.getElementById('totalPriceDisplay');
+      const submitBtn = document.getElementById('btnSubmitBooking');
+
+      countEl.textContent = String(sorted.length);
+      clearBtn.classList.toggle('hidden', sorted.length === 0);
+      submitBtn.disabled = sorted.length === 0;
+
+      if (sorted.length === 0) {
+        boxEl.innerHTML = '<span class="text-xs text-stoneMuted">กรุณาคลิกเลือกที่นั่งบนผังด้านซ้าย</span>';
+        totalEl.textContent = '0';
+        return;
+      }
+
+      let total = 0;
+      boxEl.innerHTML = '';
+      sorted.forEach((sNum) => {
+        const meta = SEAT_META_MAP.get(sNum);
+        total += meta.price;
+
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-hairline text-xs font-medium text-ink shadow-sm';
+        chip.innerHTML = `<span>#${sNum}</span><span class="text-[10px] text-stoneMuted">${meta.price}฿</span>`;
+
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'text-stoneMuted hover:text-crimson ml-0.5 text-xs leading-none';
+        rmBtn.textContent = '×';
+        rmBtn.addEventListener('click', () => toggleSeat(sNum));
+        chip.appendChild(rmBtn);
+
+        boxEl.appendChild(chip);
+      });
+
+      totalEl.textContent = total.toLocaleString();
+    }
+
+    function applyMapZoom() {
+      const wrapper = document.getElementById('seatMapWrapper');
+      if (!wrapper) return;
+      wrapper.style.transform = `scale(${AppState.zoomLevel})`;
+      const baseHeight = 470;
+      wrapper.style.marginBottom = AppState.zoomLevel < 1 ? `${(AppState.zoomLevel - 1) * baseHeight}px` : '0px';
+    }
+
+    function fitMapToScreen() {
+      const viewport = document.getElementById('seatViewport');
+      if (!viewport) return;
+      const availableW = viewport.clientWidth - 24;
+      const naturalW = 1040;
+      const fitScale = Math.min(1, Math.max(0.42, availableW / naturalW));
+      AppState.zoomLevel = Number(fitScale.toFixed(2));
+      applyMapZoom();
+    }
+
+    // =========================================================================
+    // 6. BOOKING SUBMISSION, QR PAYMENT & SLIP VERIFICATION FLOW
+    // =========================================================================
+    async function handleBookingSubmit(e) {
+      e.preventDefault();
+      if (AppState.selectedSeats.size === 0) {
+        showToast('กรุณาเลือกที่นั่งก่อนยืนยันการจอง', 'warning');
+        return;
+      }
+
+      const name = document.getElementById('customerName').value.trim();
+      const faculty = document.getElementById('customerFaculty').value.trim() || '-';
+      const email = document.getElementById('customerEmail').value.trim();
+      const phone = document.getElementById('customerPhone').value.trim();
+      const isHuman = document.getElementById('humanCheck').checked;
+
+      if (name.length < 2) {
+        showToast('กรุณากรอกชื่อ–นามสกุลผู้จองให้ครบถ้วน', 'error');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('กรุณากรอกรูปแบบอีเมลให้ถูกต้องเพื่อรับบัตร E-Ticket', 'error');
+        return;
+      }
+      const phoneDigits = phone.replace(/\D/g, '');
+      if (!/^[0-9\-\s+]{9,15}$/.test(phone) || phoneDigits.length < 9 || phoneDigits.length > 12) {
+        showToast('กรุณากรอกหมายเลขโทรศัพท์ที่ติดต่อได้ (9–10 หลัก)', 'error');
+        return;
+      }
+      if (!isHuman) {
+        showToast('กรุณาติ๊กยืนยันความถูกต้องของข้อมูลและนโยบาย PDPA', 'warning');
+        return;
+      }
+
+      try {
+        const booking = await BackendService.createBooking({
+          showtimeId: AppState.selectedShowtimeId,
+          seats: [...AppState.selectedSeats],
+          customerName: name,
+          faculty,
+          email,
+          phone
+        });
+
+        AppState.selectedSeats.clear();
+        if (!AppState.myBookingRefs.includes(booking.bookingRef)) {
+          AppState.myBookingRefs.unshift(booking.bookingRef);
+          persistSessionRefs();
+        }
+        await refreshSeatMap();
+
+        showToast(`ล็อกที่นั่งเรียบร้อยแล้ว (${booking.bookingRef}) กรุณาชำระเงินภายใน 15 นาที`, 'success');
+        openPaymentModal(booking, 'QR');
+      } catch (err) {
+        showToast(err.message || 'เกิดข้อผิดพลาดในการจองที่นั่ง', 'error');
+        await refreshSeatMap();
+      }
+    }
+
+    function showModalStep(step) {
+      const steps = ['stepQr', 'stepUpload', 'stepWaiting', 'stepSuccess', 'stepError'];
+      steps.forEach((id) => document.getElementById(id).classList.add('hidden'));
+
+      const subEl = document.getElementById('paymentModalSub');
+      const titleEl = document.getElementById('paymentModalTitle');
+
+      if (step === 'QR') {
+        document.getElementById('stepQr').classList.remove('hidden');
+        subEl.textContent = 'ขั้นตอนที่ 1 จาก 2 • สถานะยังไม่ชำระเงิน';
+        titleEl.textContent = 'สแกน QR Code เพื่อชำระเงิน';
+      } else if (step === 'UPLOAD') {
+        document.getElementById('stepUpload').classList.remove('hidden');
+        subEl.textContent = 'ขั้นตอนที่ 2 จาก 2 • ตรวจสอบหลักฐาน';
+        titleEl.textContent = 'อัปโหลดสลิปการโอนเงิน';
+      } else if (step === 'WAITING') {
+        document.getElementById('stepWaiting').classList.remove('hidden');
+        subEl.textContent = 'กำลังดำเนินการตรวจสอบยอดเงิน';
+        titleEl.textContent = 'รอเจ้าหน้าที่ยืนยันสลิป';
+      } else if (step === 'SUCCESS') {
+        document.getElementById('stepSuccess').classList.remove('hidden');
+        subEl.textContent = 'Confirmed Reservation';
+        titleEl.textContent = 'บัตรเข้าชมอิเล็กทรอนิกส์ (E-Ticket)';
+      } else if (step === 'ERROR') {
+        document.getElementById('stepError').classList.remove('hidden');
+        subEl.textContent = 'Verification Notice';
+        titleEl.textContent = 'แจ้งผลการตรวจสอบสลิป';
+      }
+    }
+
+    function stopCountdown() {
+      if (AppState.countdownTimer) {
+        clearInterval(AppState.countdownTimer);
+        AppState.countdownTimer = null;
+      }
+    }
+
+    function startCountdown(expiresAtIso) {
+      stopCountdown();
+      const update = () => {
+        const diff = Math.max(0, Math.floor((new Date(expiresAtIso).getTime() - Date.now()) / 1000));
+        const mins = String(Math.floor(diff / 60)).padStart(2, '0');
+        const secs = String(diff % 60).padStart(2, '0');
+        const formatted = `${mins}:${secs}`;
+        document.getElementById('countdownDisplay').textContent = formatted;
+        document.getElementById('countdownDisplayUpload').textContent = formatted;
+        if (diff <= 0) {
+          stopCountdown();
+          showErrorState('เกินระยะเวลาที่กำหนดในการชำระเงิน (15 นาที)', false);
+          refreshSeatMap();
+        }
+      };
+      update();
+      AppState.countdownTimer = setInterval(update, 1000);
+    }
+
+    function resetSlipUploadForm() {
+      AppState.uploadedSlipDataUrl = null;
+      AppState.uploadedSlipQrText = null;
+      document.getElementById('slipFileInput').value = '';
+      document.getElementById('slipUploadPlaceholder').classList.remove('hidden');
+      document.getElementById('slipPreviewBox').classList.add('hidden');
+      document.getElementById('btnSubmitSlip').disabled = true;
+    }
+
+    function openPaymentModal(booking, initialStep = 'QR') {
+      AppState.activeBooking = booking;
+      const pp = BackendService.getPromptPayConfig();
+
+      document.getElementById('qrAccountName').textContent = `บัญชี: ${pp.accountName}`;
+      document.getElementById('qrAmountText').textContent = `${booking.totalAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท`;
+      document.getElementById('uploadAmountText').textContent = `${booking.totalAmount.toLocaleString()} บาท`;
+      document.getElementById('qrBookingRef').textContent = booking.bookingRef;
+      document.getElementById('qrShowtimeText').textContent = `${booking.showtimeDateLabel} • ${booking.showtimeRoundLabel}`;
+      document.getElementById('qrSeatsText').textContent = booking.seats.join(', ');
+
+      const payload = generatePromptPayPayload(pp.promptPayId, booking.totalAmount);
+      renderQrInto(document.getElementById('promptpayQrBox'), payload, 176);
+
+      resetSlipUploadForm();
+      document.getElementById('sandboxTestHelpers').classList.toggle('hidden', !AppState.enableSandboxSlipHelper);
+
+      openModal('paymentModal');
+
+      if (initialStep === 'QR' || initialStep === 'UPLOAD') {
+        startCountdown(booking.expiresAt);
+        showModalStep(initialStep);
+      } else if (initialStep === 'WAITING') {
+        renderWaitingState(booking);
+      } else if (initialStep === 'SUCCESS') {
+        renderSuccessTicket(booking);
+      } else if (initialStep === 'ERROR') {
+        showErrorState(booking.rejectReason || 'ข้อมูลสลิปไม่ถูกต้อง', false);
+      }
+    }
+
+    function closePaymentModal() {
+      stopCountdown();
+      closeModal('paymentModal');
+    }
+
+    function renderWaitingState(booking) {
+      stopCountdown();
+      document.getElementById('waitingBookingRef').textContent = booking.bookingRef;
+      document.getElementById('waitingTransRef').textContent = booking.slip ? booking.slip.transRef : '-';
+      showModalStep('WAITING');
+    }
+
+    function renderSuccessTicket(booking) {
+      stopCountdown();
+      document.getElementById('ticketSentEmail').textContent = booking.email;
+      document.getElementById('ticketRefBadge').textContent = booking.bookingRef;
+      document.getElementById('ticketCustomerName').textContent = booking.customerName;
+      document.getElementById('ticketSeats').textContent = booking.seats.join(', ');
+      document.getElementById('ticketShowtime').textContent = `${booking.showtimeDateLabel} • ${booking.showtimeRoundLabel}`;
+
+      const checkinPayload = buildSignedTicketQrPayload(booking);
+      renderQrInto(document.getElementById('ticketCheckinQr'), checkinPayload, 128);
+      showModalStep('SUCCESS');
+    }
+
+    function downloadCurrentTicketQr() {
+      if (!AppState.activeBooking) return;
+      const qrBox = document.getElementById('ticketCheckinQr');
+      const qrCanvas = qrBox.querySelector('canvas');
+      const qrImg = qrBox.querySelector('img');
+      const source = qrCanvas || qrImg;
+      if (!source) {
+        showToast('ไม่พบภาพ QR Code สำหรับดาวน์โหลด', 'error');
+        return;
+      }
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = 320;
+      outCanvas.height = 360;
+      const ctx = outCanvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+      ctx.drawImage(source, 36, 28, 248, 248);
+      ctx.fillStyle = '#1C1917';
+      ctx.font = 'bold 16px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(AppState.activeBooking.bookingRef, 160, 310);
+      ctx.fillStyle = '#841818';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`Seats: ${AppState.activeBooking.seats.join(', ')}`, 160, 334);
+
+      const link = document.createElement('a');
+      link.download = `E-Ticket_${AppState.activeBooking.bookingRef}.png`;
+      link.href = outCanvas.toDataURL('image/png');
+      link.click();
+      showToast('บันทึกภาพ QR Code บัตรเข้าชมเรียบร้อยแล้ว', 'success');
+    }
+
+    function showErrorState(reason, allowRetry = true) {
+      document.getElementById('slipErrorExactMessage').textContent = buildStandardSlipErrorMessage(reason);
+      document.getElementById('btnRetryUpload').classList.toggle('hidden', !allowRetry);
+      showModalStep('ERROR');
+    }
+
+    function scanQrFromImageElement(imgEl) {
+      if (typeof window.jsQR === 'undefined') return null;
+      const canvas = document.createElement('canvas');
+      const maxDim = 1000;
+      const scale = Math.min(1, maxDim / Math.max(imgEl.naturalWidth || 1, imgEl.naturalHeight || 1));
+      canvas.width = Math.max(1, Math.floor(imgEl.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.floor(imgEl.naturalHeight * scale));
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(imgEl, 0, 0, canvas.width, canvas.height);
+
+      const fullData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = window.jsQR(fullData.data, fullData.width, fullData.height, { inversionAttempts: 'attemptBoth' });
+      if (code && code.data) return code.data;
+
+      const qx = Math.floor(canvas.width * 0.35);
+      const qy = Math.floor(canvas.height * 0.45);
+      const qw = canvas.width - qx;
+      const qh = canvas.height - qy;
+      if (qw > 20 && qh > 20) {
+        const subData = ctx.getImageData(qx, qy, qw, qh);
+        const subCode = window.jsQR(subData.data, subData.width, subData.height, { inversionAttempts: 'attemptBoth' });
+        if (subCode && subCode.data) return subCode.data;
+      }
+      return null;
+    }
+
+    function handleSlipFileSelected(file) {
+      if (!file) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        showToast('รองรับเฉพาะไฟล์รูปภาพ JPG, PNG หรือ WebP เท่านั้น', 'error');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('ขนาดไฟล์ภาพต้องไม่เกิน 5 MB', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        const img = new Image();
+        img.onload = () => {
+          AppState.uploadedSlipDataUrl = dataUrl;
+          AppState.uploadedSlipQrText = scanQrFromImageElement(img);
+          document.getElementById('slipPreviewImg').src = dataUrl;
+          document.getElementById('slipFileName').textContent = file.name;
+          document.getElementById('slipUploadPlaceholder').classList.add('hidden');
+          document.getElementById('slipPreviewBox').classList.remove('hidden');
+          document.getElementById('btnSubmitSlip').disabled = false;
+        };
+        img.onerror = () => showToast('ไม่สามารถอ่านไฟล์รูปภาพนี้ได้', 'error');
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function generateSimulatedSlip(mode) {
+      if (!AppState.activeBooking) return;
+      const booking = AppState.activeBooking;
+      const canvas = document.createElement('canvas');
+      canvas.width = 460;
+      canvas.height = 600;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#841818';
+      ctx.fillRect(0, 0, canvas.width, 84);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 21px Anuphan, sans-serif';
+      ctx.fillText('โอนเงินสำเร็จ (TEST SLIP)', 28, 52);
+
+      ctx.fillStyle = '#1C1917';
+      ctx.font = 'bold 16px Anuphan, sans-serif';
+      ctx.fillText(`ผู้โอน: ${booking.customerName}`, 28, 130);
+      ctx.fillText('ผู้รับ: NourNeer35 KKU Engineering', 28, 165);
+      ctx.fillStyle = '#841818';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText(`${booking.totalAmount.toFixed(2)} THB`, 28, 220);
+
+      ctx.fillStyle = '#6F6860';
+      ctx.font = '14px sans-serif';
+      const refNum = mode === 'DUP'
+        ? '202702190001ALREADYUSED99'
+        : `20270219${Date.now().toString().slice(-10)}K`;
+      ctx.fillText(`Ref: ${refNum}`, 28, 260);
+      ctx.fillText(`Date: ${new Date().toLocaleString('th-TH')}`, 28, 286);
+
+      if (mode === 'FAKE') {
+        ctx.strokeStyle = '#CFC6B8';
+        ctx.strokeRect(270, 400, 150, 150);
+        ctx.fillStyle = '#9B948B';
+        ctx.font = '13px Anuphan, sans-serif';
+        ctx.fillText('ไม่มี Mini-QR', 302, 480);
+
+        AppState.uploadedSlipDataUrl = canvas.toDataURL('image/png');
+        AppState.uploadedSlipQrText = null;
+      } else {
+        const subTlv = tlv('00', '000001') + tlv('01', '004') + tlv('02', refNum);
+        const body = tlv('00', subTlv) + tlv('51', 'TH') + '6304';
+        const botQr = body + crc16CCITT(body);
+
+        ctx.fillStyle = '#1C1917';
+        ctx.fillRect(280, 405, 135, 135);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('BOT MINI-QR', 305, 476);
+
+        AppState.uploadedSlipDataUrl = canvas.toDataURL('image/png');
+        AppState.uploadedSlipQrText = botQr;
+      }
+
+      document.getElementById('slipPreviewImg').src = AppState.uploadedSlipDataUrl;
+      document.getElementById('slipFileName').textContent = `simulated_slip_${mode.toLowerCase()}.png`;
+      document.getElementById('slipUploadPlaceholder').classList.add('hidden');
+      document.getElementById('slipPreviewBox').classList.remove('hidden');
+      document.getElementById('btnSubmitSlip').disabled = false;
+      showToast(`สร้างภาพสลิปทดสอบ (${mode}) แล้ว กดยืนยันส่งสลิปเพื่อดูผล`, 'info');
+    }
+
+    async function handleSubmitSlip() {
+      if (!AppState.activeBooking || !AppState.uploadedSlipDataUrl) return;
+      try {
+        const res = await BackendService.submitSlip(AppState.activeBooking.bookingRef, {
+          imageDataUrl: AppState.uploadedSlipDataUrl,
+          qrRawText: AppState.uploadedSlipQrText
+        });
+
+        await refreshSeatMap();
+
+        if (!res.ok) {
+          showErrorState(res.reason, res.allowRetry);
+          return;
+        }
+
+        AppState.activeBooking = res.booking;
+        renderWaitingState(res.booking);
+        showToast('สลิปผ่านการคัดกรองเบื้องต้นแล้ว รอเจ้าหน้าที่อนุมัติยอดเงิน', 'success');
+      } catch (err) {
+        showToast(err.message || 'เกิดข้อผิดพลาดระหว่างตรวจสอบสลิป', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 7. CHECK MY BOOKINGS MODAL
+    // =========================================================================
+    function statusBadgeHtml(status) {
+      const map = {
+        PENDING_PAYMENT: ['ยังไม่ชำระเงิน', 'bg-amber-50 text-amber-800 border-amber-200'],
+        WAITING_VERIFY: ['รอตรวจสลิป', 'bg-blue-50 text-blue-800 border-blue-200'],
+        CONFIRMED: ['ยืนยันการจองแล้ว', 'bg-emerald-50 text-emerald-800 border-emerald-200'],
+        REJECTED: ['สลิปไม่ผ่านการตรวจ', 'bg-red-50 text-crimson border-red-200'],
+        EXPIRED: ['หมดเวลาชำระเงิน', 'bg-linen text-stoneMuted border-hairline']
+      };
+      const [label, cls] = map[status] || [status, 'bg-linen text-ink border-hairline'];
+      return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${cls}">${label}</span>`;
+    }
+
+    function openMyTicketsModal() {
+      renderMyTicketsList();
+      openModal('myTicketsModal');
+    }
+
+    function renderMyTicketsList() {
+      const listEl = document.getElementById('myTicketsList');
+      listEl.innerHTML = '';
+
+      const items = AppState.myBookingRefs
+        .map((ref) => BackendService.getBookingByRef(ref, null, true))
+        .filter(Boolean);
+
+      if (items.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-stoneMuted text-center py-6 bg-ivory rounded-xl border border-hairline">ยังไม่มีรายการจองในเซสชันนี้ หากจองจากอุปกรณ์อื่นสามารถค้นหาได้จากแบบฟอร์มด้านบน</p>';
+        return;
+      }
+
+      items.forEach((b) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-xl border border-hairline bg-white p-4 space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold text-ink">${b.bookingRef}</span>
+            ${statusBadgeHtml(b.status)}
+          </div>
+          <div class="text-xs text-stoneMuted space-y-0.5">
+            <p class="text-ink font-medium">${b.showtimeDateLabel} • ${b.showtimeRoundLabel}</p>
+            <p>ที่นั่ง: <strong class="text-crimson">${b.seats.join(', ')}</strong> • ยอดสุทธิ ${b.totalAmount.toLocaleString()} บาท</p>
+          </div>
+        `;
+
+        const btnRow = document.createElement('div');
+        btnRow.className = 'flex justify-end pt-1';
+
+        if (b.status === 'PENDING_PAYMENT') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-3.5 py-1.5 rounded-lg bg-crimson text-white font-medium text-xs';
+          btn.textContent = 'ดำเนินการชำระเงินต่อ';
+          btn.addEventListener('click', () => {
+            closeModal('myTicketsModal');
+            openPaymentModal(b, 'QR');
+          });
+          btnRow.appendChild(btn);
+        } else if (b.status === 'WAITING_VERIFY') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-3.5 py-1.5 rounded-lg bg-ink text-white font-medium text-xs';
+          btn.textContent = 'ดูสถานะการตรวจสอบ';
+          btn.addEventListener('click', () => {
+            closeModal('myTicketsModal');
+            openPaymentModal(b, 'WAITING');
+          });
+          btnRow.appendChild(btn);
+        } else if (b.status === 'CONFIRMED') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-3.5 py-1.5 rounded-lg bg-emerald-700 text-white font-medium text-xs';
+          btn.textContent = 'เปิดบัตร E-Ticket';
+          btn.addEventListener('click', () => {
+            closeModal('myTicketsModal');
+            openPaymentModal(b, 'SUCCESS');
+          });
+          btnRow.appendChild(btn);
+        } else if (b.status === 'REJECTED') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-3.5 py-1.5 rounded-lg bg-crimson text-white font-medium text-xs';
+          btn.textContent = 'ดูรายละเอียดข้อผิดพลาด';
+          btn.addEventListener('click', () => {
+            closeModal('myTicketsModal');
+            openPaymentModal(b, 'ERROR');
+          });
+          btnRow.appendChild(btn);
+        }
+
+        if (btnRow.children.length > 0) card.appendChild(btnRow);
+        listEl.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 8. HIDDEN ADMIN PORTAL (PATTERN B + AUTHORIZED TICKET QR SCANNER)
+    // =========================================================================
+    function openAdminModal() {
+      openModal('adminModal');
+      syncAdminVisibility();
+    }
+
+    function syncAdminVisibility() {
+      const loginView = document.getElementById('adminLoginView');
+      const dashView = document.getElementById('adminDashboardView');
+      const logoutBtn = document.getElementById('btnAdminLogout');
+
+      if (AppState.isAdminLoggedIn) {
+        loginView.classList.add('hidden');
+        dashView.classList.remove('hidden');
+        logoutBtn.classList.remove('hidden');
+
+        const isFinance = AppState.adminRole === 'FINANCE';
+        document.querySelectorAll('[data-finance-only="true"]').forEach((el) => {
+          el.classList.toggle('hidden', !isFinance);
+        });
+        document.getElementById('adminFinanceTools').classList.toggle('hidden', !isFinance);
+
+        if (!isFinance) {
+          switchAdminTab('scanner');
+        } else {
+          switchAdminTab(AppState.adminActiveTab || 'bookings');
+          renderAdminDashboard();
+        }
+      } else {
+        stopScannerCamera();
+        loginView.classList.remove('hidden');
+        dashView.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+      }
+    }
+
+    function switchAdminTab(tab) {
+      if (AppState.adminRole !== 'FINANCE' && tab !== 'scanner') {
+        tab = 'scanner';
+      }
+      if (tab !== 'scanner') {
+        stopScannerCamera();
+      }
+
+      AppState.adminActiveTab = tab;
+      document.getElementById('adminTabBookings').classList.toggle('hidden', tab !== 'bookings');
+      document.getElementById('adminTabScanner').classList.toggle('hidden', tab !== 'scanner');
+      document.getElementById('adminTabShowtimes').classList.toggle('hidden', tab !== 'showtimes');
+      document.getElementById('adminTabSettings').classList.toggle('hidden', tab !== 'settings');
+
+      const isFinance = AppState.adminRole === 'FINANCE';
+      document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+        const active = btn.dataset.adminTab === tab;
+        const baseFlex = btn.dataset.adminTab === 'scanner' ? ' inline-flex items-center gap-1.5' : '';
+        const hideTab = !isFinance && btn.dataset.financeOnly === 'true' ? ' hidden' : '';
+        btn.className = (active
+          ? 'admin-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-ink text-white'
+          : 'admin-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-hairline text-ink hover:bg-linen') + baseFlex + hideTab;
+      });
+
+      if (tab === 'scanner') {
+        renderScannerStatsAndLog();
+      }
+    }
+
+    function renderScannerStatsAndLog() {
+      const filterEl = document.getElementById('scannerShowtimeFilter');
+      const currentVal = filterEl.value || 'ALL';
+      filterEl.innerHTML = '<option value="ALL">ตรวจรับตั๋วทุกรอบการแสดง (ไม่จำกัดรอบ)</option>';
+      BackendService.getShowtimes().forEach((st) => {
+        const opt = document.createElement('option');
+        opt.value = String(st.id);
+        opt.textContent = `${st.dateLabel} • ${st.timeLabel}`;
+        filterEl.appendChild(opt);
+      });
+      filterEl.value = currentVal;
+
+      const allConfirmed = BackendService.getAllBookingsForAdmin().filter((b) => {
+        if (b.status !== 'CONFIRMED') return false;
+        if (filterEl.value !== 'ALL' && b.showtimeId !== Number(filterEl.value)) return false;
+        return true;
+      });
+      const checkedInCount = allConfirmed.filter((b) => Boolean(b.checkedInAt)).length;
+      document.getElementById('scannerStats').textContent = `${checkedInCount} / ${allConfirmed.length} บัตร`;
+
+      const logEl = document.getElementById('scannerRecentList');
+      if (AppState.scannerHistory.length === 0) {
+        logEl.innerHTML = '<p class="text-xs text-stoneMuted text-center py-4">ยังไม่มีประวัติการสแกนในเซสชันนี้</p>';
+        return;
+      }
+      logEl.innerHTML = '';
+      AppState.scannerHistory.slice(0, 15).forEach((entry) => {
+        const row = document.createElement('div');
+        row.className = `p-2.5 rounded-xl border text-xs flex items-start justify-between gap-2 ${
+          entry.valid
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+            : 'bg-red-50 border-red-200 text-red-950'
+        }`;
+        row.innerHTML = `
+          <div class="min-w-0">
+            <p class="font-semibold truncate">${entry.valid ? 'ผ่าน • ' : 'ไม่ผ่าน • '}${entry.title}</p>
+            <p class="text-[11px] opacity-80 truncate">${entry.subtitle}</p>
+          </div>
+          <span class="text-[10px] font-mono shrink-0 opacity-75">${entry.time}</span>
+        `;
+        logEl.appendChild(row);
+      });
+    }
+
+    function showCheckinResultOverlay(result) {
+      const overlay = document.getElementById('checkinResultOverlay');
+      const iconBox = document.getElementById('checkinResultIconBox');
+      const heading = document.getElementById('checkinResultHeading');
+      const reason = document.getElementById('checkinResultReason');
+      const detailsCard = document.getElementById('checkinResultDetailsCard');
+
+      playCheckinSound(result.valid);
+
+      overlay.classList.remove('bg-emerald-600', 'bg-red-700');
+      overlay.classList.add(result.valid ? 'bg-emerald-600' : 'bg-red-700');
+
+      if (result.valid) {
+        iconBox.innerHTML = `
+          <svg class="w-14 h-14 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+        `;
+        heading.textContent = 'ตั๋วถูกต้อง • อนุญาตให้เข้าชม';
+      } else {
+        iconBox.innerHTML = `
+          <svg class="w-14 h-14 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        `;
+        heading.textContent = 'ตั๋วไม่ถูกต้อง • ไม่อนุญาตให้เข้าชม';
+      }
+
+      reason.textContent = result.reason;
+
+      if (result.booking) {
+        detailsCard.classList.remove('hidden');
+        document.getElementById('checkinDetailRef').textContent = result.booking.bookingRef;
+        document.getElementById('checkinDetailName').textContent = result.booking.customerName;
+        document.getElementById('checkinDetailShowtime').textContent =
+          `${result.booking.showtimeDateLabel} • ${result.booking.showtimeRoundLabel}`;
+        document.getElementById('checkinDetailSeats').textContent = result.booking.seats.join(', ');
+      } else {
+        detailsCard.classList.add('hidden');
+      }
+
+      openModal('checkinResultOverlay');
+    }
+
+    async function processScannedTicket(rawCode, allowPlainRef = false) {
+      const expectedShowtimeId = document.getElementById('scannerShowtimeFilter').value || 'ALL';
+      const result = await BackendService.verifyAndCheckInTicket(rawCode, {
+        expectedShowtimeId,
+        staffEmail: AppState.adminEmail || 'staff',
+        allowPlainRef
+      });
+
+      AppState.scannerHistory.unshift({
+        valid: result.valid,
+        title: result.booking ? `${result.booking.bookingRef} (${result.booking.customerName})` : 'ไม่พบข้อมูลตั๋ว',
+        subtitle: result.valid
+          ? `ที่นั่ง ${result.booking.seats.join(', ')} • ${result.booking.showtimeRoundLabel}`
+          : result.reason,
+        time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      });
+
+      renderScannerStatsAndLog();
+      if (AppState.adminRole === 'FINANCE') {
+        renderAdminDashboard();
+      }
+      showCheckinResultOverlay(result);
+    }
+
+    async function startScannerCamera() {
+      if (AppState.scannerStream) return;
+      const video = document.getElementById('scannerVideo');
+      const idleEl = document.getElementById('scannerIdlePlaceholder');
+      const aimEl = document.getElementById('scannerAimOverlay');
+      const btnStart = document.getElementById('btnStartCamera');
+      const btnStop = document.getElementById('btnStopCamera');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('อุปกรณ์หรือหน้าต่างนี้ไม่รองรับการเปิดกล้อง กรุณาใช้การอัปโหลดภาพ QR หรือกรอกรหัสแทน', 'error');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        AppState.scannerStream = stream;
+        video.srcObject = stream;
+        await video.play();
+
+        video.classList.remove('hidden');
+        idleEl.classList.add('hidden');
+        aimEl.classList.remove('hidden');
+        btnStart.classList.add('hidden');
+        btnStop.classList.remove('hidden');
+
+        const scanFrame = () => {
+          if (!AppState.scannerStream) return;
+          const overlayOpen = !document.getElementById('checkinResultOverlay').classList.contains('hidden');
+          if (!overlayOpen && Date.now() >= AppState.scannerCooldownUntil && video.readyState === video.HAVE_ENOUGH_DATA) {
+            const canvas = document.getElementById('scannerCanvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            if (canvas.width > 0 && canvas.height > 0 && typeof window.jsQR !== 'undefined') {
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              const qr = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+              if (qr && qr.data) {
+                AppState.scannerCooldownUntil = Date.now() + 2500;
+                processScannedTicket(qr.data, false);
+              }
+            }
+          }
+          AppState.scannerRafId = requestAnimationFrame(scanFrame);
+        };
+        AppState.scannerRafId = requestAnimationFrame(scanFrame);
+      } catch {
+        showToast('ไม่สามารถเปิดกล้องได้ (กรุณาอนุญาตสิทธิ์กล้อง หรือใช้ปุ่มอัปโหลดภาพ QR ตั๋วแทน)', 'error');
+      }
+    }
+
+    function stopScannerCamera() {
+      if (AppState.scannerRafId) {
+        cancelAnimationFrame(AppState.scannerRafId);
+        AppState.scannerRafId = null;
+      }
+      if (AppState.scannerStream) {
+        AppState.scannerStream.getTracks().forEach((t) => t.stop());
+        AppState.scannerStream = null;
+      }
+      const video = document.getElementById('scannerVideo');
+      if (video) {
+        video.srcObject = null;
+        video.classList.add('hidden');
+      }
+      const idleEl = document.getElementById('scannerIdlePlaceholder');
+      const aimEl = document.getElementById('scannerAimOverlay');
+      const btnStart = document.getElementById('btnStartCamera');
+      const btnStop = document.getElementById('btnStopCamera');
+      if (idleEl) idleEl.classList.remove('hidden');
+      if (aimEl) aimEl.classList.add('hidden');
+      if (btnStart) btnStart.classList.remove('hidden');
+      if (btnStop) btnStop.classList.add('hidden');
+    }
+
+    function renderAdminDashboard() {
+      document.getElementById('adminMailQuota').textContent = BackendService.getDailyMailQuota().toLocaleString();
+      document.getElementById('toggleSandboxSlipHelper').checked = AppState.enableSandboxSlipHelper;
+
+      const all = BackendService.getAllBookingsForAdmin();
+      const waitingCount = all.filter((b) => b.status === 'WAITING_VERIFY').length;
+      const confirmedRevenue = all
+        .filter((b) => b.status === 'CONFIRMED')
+        .reduce((sum, b) => sum + b.totalAmount, 0);
+
+      document.getElementById('adminSummaryStats').textContent =
+        `ทั้งหมด ${all.length} รายการ • รอตรวจสลิป ${waitingCount} รายการ • รายรับยืนยันแล้ว ${confirmedRevenue.toLocaleString()} บาท`;
+
+      const filtered = AppState.adminFilter === 'ALL'
+        ? all
+        : all.filter((b) => b.status === AppState.adminFilter);
+
+      const listEl = document.getElementById('adminBookingsList');
+      listEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="text-center py-10 text-xs text-stoneMuted bg-ivory rounded-xl border border-hairline">ไม่มีรายการในหมวดหมู่นี้</div>';
+      } else {
+        filtered.forEach((b) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-hairline bg-white p-4 flex flex-col md:flex-row gap-4 justify-between';
+
+          const checkedInBadge = b.checkedInAt
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-900 border border-emerald-200">เช็กอินแล้ว ${new Date(b.checkedInAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</span>`
+            : '';
+
+          const infoCol = document.createElement('div');
+          infoCol.className = 'space-y-1.5 text-xs flex-1';
+          infoCol.innerHTML = `
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono font-bold text-ink text-sm">${b.bookingRef}</span>
+              ${statusBadgeHtml(b.status)}
+              ${checkedInBadge}
+              <span class="text-stoneMuted">${new Date(b.createdAt).toLocaleString('th-TH')}</span>
+            </div>
+            <p class="font-semibold text-ink">${b.customerName} <span class="font-normal text-stoneMuted">(${b.faculty})</span></p>
+            <p class="text-stoneMuted">อีเมล: ${b.email} • โทร: ${b.phone}</p>
+            <p class="text-ink">${b.showtimeDateLabel} • ${b.showtimeRoundLabel}</p>
+            <p>ที่นั่ง: <strong class="text-crimson">${b.seats.join(', ')}</strong> • ยอดโอน: <strong class="text-ink">${b.totalAmount.toLocaleString()} บาท</strong></p>
+            ${b.slip ? `<p class="font-mono text-[11px] text-stoneMuted">TransRef: ${b.slip.transRef} (Bank: ${b.slip.sendingBank})</p>` : ''}
+            ${b.rejectReason ? `<p class="text-crimson font-medium">เหตุผลที่ปฏิเสธ: ${b.rejectReason}</p>` : ''}
+          `;
+          card.appendChild(infoCol);
+
+          if (b.slip && b.slip.imageDataUrl) {
+            const slipCol = document.createElement('div');
+            slipCol.className = 'flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-3 shrink-0 md:w-64';
+
+            const img = document.createElement('img');
+            img.src = b.slip.imageDataUrl;
+            img.alt = 'ภาพสลิป';
+            img.className = 'w-24 h-32 object-cover rounded-xl border border-hairline cursor-pointer hover:opacity-90 transition';
+            img.title = 'คลิกเพื่อขยายดูสลิป';
+            img.addEventListener('click', () => {
+              document.getElementById('slipLightboxTitle').textContent = `หลักฐานการโอนเงิน • ${b.bookingRef} (${b.totalAmount.toLocaleString()} บาท)`;
+              document.getElementById('slipLightboxImg').src = b.slip.imageDataUrl;
+              openModal('slipLightboxModal');
+            });
+            slipCol.appendChild(img);
+
+            if (b.status === 'WAITING_VERIFY') {
+              const controls = document.createElement('div');
+              controls.className = 'w-full space-y-2';
+
+              const selectReason = document.createElement('select');
+              selectReason.className = 'luxury-input w-full rounded-lg px-2.5 py-1.5 text-[11px]';
+              REJECT_REASONS.forEach((r) => {
+                const opt = document.createElement('option');
+                opt.value = r;
+                opt.textContent = r;
+                selectReason.appendChild(opt);
+              });
+              controls.appendChild(selectReason);
+
+              const btnPair = document.createElement('div');
+              btnPair.className = 'flex gap-2';
+
+              const btnApprove = document.createElement('button');
+              btnApprove.type = 'button';
+              btnApprove.className = 'flex-1 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs transition';
+              btnApprove.textContent = 'อนุมัติและส่งตั๋ว';
+              btnApprove.addEventListener('click', async () => {
+                try {
+                  const updated = await BackendService.adminApproveBooking(b.bookingRef);
+                  await refreshSeatMap();
+                  renderAdminDashboard();
+                  showToast(`อนุมัติ ${b.bookingRef} และส่ง E-Ticket ไปที่ ${b.email} แล้ว`, 'success');
+                  if (AppState.activeBooking && AppState.activeBooking.bookingRef === b.bookingRef) {
+                    AppState.activeBooking = updated;
+                    closeModal('adminModal');
+                    openPaymentModal(updated, 'SUCCESS');
+                  }
+                } catch (err) {
+                  showToast(err.message || 'ไม่สามารถอนุมัติรายการได้', 'error');
+                }
+              });
+
+              const btnReject = document.createElement('button');
+              btnReject.type = 'button';
+              btnReject.className = 'flex-1 py-2 rounded-lg bg-crimson hover:bg-crimsonDeep text-white font-semibold text-xs transition';
+              btnReject.textContent = 'ปฏิเสธสลิป';
+              btnReject.addEventListener('click', async () => {
+                try {
+                  const updated = await BackendService.adminRejectBooking(b.bookingRef, selectReason.value);
+                  await refreshSeatMap();
+                  renderAdminDashboard();
+                  showToast(`ปฏิเสธ ${b.bookingRef} และคืนสิทธิ์ที่นั่งแล้ว`, 'warning');
+                  if (AppState.activeBooking && AppState.activeBooking.bookingRef === b.bookingRef) {
+                    AppState.activeBooking = updated;
+                    closeModal('adminModal');
+                    openPaymentModal(updated, 'ERROR');
+                  }
+                } catch (err) {
+                  showToast(err.message || 'ไม่สามารถปฏิเสธรายการได้', 'error');
+                }
+              });
+
+              btnPair.appendChild(btnApprove);
+              btnPair.appendChild(btnReject);
+              controls.appendChild(btnPair);
+              slipCol.appendChild(controls);
+            }
+
+            card.appendChild(slipCol);
+          }
+
+          listEl.appendChild(card);
+        });
+      }
+
+      // Render Showtimes Editor
+      const editorEl = document.getElementById('adminShowtimesEditor');
+      editorEl.innerHTML = '';
+      BackendService.getShowtimes().forEach((st) => {
+        const row = document.createElement('div');
+        row.className = 'flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 p-3 rounded-xl bg-ivory border border-hairline';
+
+        const lbl = document.createElement('div');
+        lbl.className = 'text-xs font-semibold text-ink sm:w-52 shrink-0';
+        lbl.textContent = `${st.dateLabel} (รอบ ${st.round})`;
+
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = st.timeLabel;
+        inp.className = 'luxury-input flex-1 rounded-xl px-3 py-2 text-xs';
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'px-4 py-2 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-semibold shrink-0';
+        saveBtn.textContent = 'บันทึก';
+        saveBtn.addEventListener('click', () => {
+          BackendService.updateShowtimeLabel(st.id, inp.value);
+          populateRoundDropdown();
+          showToast(`อัปเดตเวลารอบที่ ${st.round} (${st.dateLabel}) เรียบร้อยแล้ว`, 'success');
+        });
+
+        row.appendChild(lbl);
+        row.appendChild(inp);
+        row.appendChild(saveBtn);
+        editorEl.appendChild(row);
+      });
+    }
+
+    function exportAdminCsv() {
+      const all = BackendService.getAllBookingsForAdmin();
+      if (all.length === 0) {
+        showToast('ยังไม่มีข้อมูลการจองสำหรับส่งออก', 'warning');
+        return;
+      }
+
+      const headers = ['BookingRef', 'Status', 'CheckedInAt', 'Date', 'Round', 'Seats', 'TotalTHB', 'Name', 'Faculty', 'Email', 'Phone', 'TransRef', 'CreatedAt'];
+      const rows = all.map((b) => [
+        b.bookingRef,
+        b.status,
+        b.checkedInAt || '',
+        b.showtimeDateLabel,
+        b.showtimeRoundLabel,
+        b.seats.join('; '),
+        b.totalAmount,
+        b.customerName,
+        b.faculty,
+        b.email,
+        b.phone,
+        b.slip ? b.slip.transRef : '',
+        b.createdAt
+      ].map(escapeCsvCell).join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nourneer35_bookings_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('ส่งออกไฟล์ CSV เรียบร้อยแล้ว', 'success');
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION & EVENT BINDINGS
+    // =========================================================================
+    let appInitialized = false;
+
+    function initApp() {
+      if (appInitialized) return;
+      appInitialized = true;
+
+      persistSessionRefs();
+      populateRoundDropdown();
+      fitMapToScreen();
+      refreshSeatMap();
+
+      // Date & Round Dropdown Events
+      document.getElementById('dateSelect').addEventListener('change', (e) => {
+        AppState.selectedDate = e.target.value;
+        AppState.selectedSeats.clear();
+        populateRoundDropdown();
+        refreshSeatMap();
+      });
+
+      document.getElementById('roundSelect').addEventListener('change', (e) => {
+        AppState.selectedShowtimeId = Number(e.target.value);
+        AppState.selectedSeats.clear();
+        updateActiveShowtimeHeader();
+        refreshSeatMap();
+      });
+
+      document.getElementById('btnRefreshSeats').addEventListener('click', () => {
+        refreshSeatMap();
+        showToast('อัปเดตสถานะที่นั่งล่าสุดแล้ว', 'info');
+      });
+
+      // Zoom Controls
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        AppState.zoomLevel = Math.min(1.35, Number((AppState.zoomLevel + 0.12).toFixed(2)));
+        applyMapZoom();
+      });
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        AppState.zoomLevel = Math.max(0.4, Number((AppState.zoomLevel - 0.12).toFixed(2)));
+        applyMapZoom();
+      });
+      document.getElementById('btnZoomFit').addEventListener('click', fitMapToScreen);
+
+      // Clear Selected Seats & Booking Submit
+      document.getElementById('btnClearSeats').addEventListener('click', () => {
+        AppState.selectedSeats.clear();
+        renderSeatMap();
+        renderSelectionSummary();
+      });
+      document.getElementById('bookingForm').addEventListener('submit', handleBookingSubmit);
+
+      // Payment Modal Navigation
+      document.getElementById('btnClosePaymentModal').addEventListener('click', closePaymentModal);
+      document.getElementById('btnGoToUpload').addEventListener('click', () => showModalStep('UPLOAD'));
+      document.getElementById('btnBackToQr').addEventListener('click', () => showModalStep('QR'));
+      document.getElementById('slipFileInput').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleSlipFileSelected(e.target.files[0]);
+      });
+      document.querySelectorAll('.btnSimSlip').forEach((btn) => {
+        btn.addEventListener('click', () => generateSimulatedSlip(btn.dataset.simSlip));
+      });
+      document.getElementById('btnSubmitSlip').addEventListener('click', handleSubmitSlip);
+      document.getElementById('btnRetryUpload').addEventListener('click', () => {
+        resetSlipUploadForm();
+        showModalStep('UPLOAD');
+      });
+      document.getElementById('btnCloseWaiting').addEventListener('click', closePaymentModal);
+      document.getElementById('btnDoneSuccess').addEventListener('click', closePaymentModal);
+      document.getElementById('btnDownloadTicketQr').addEventListener('click', downloadCurrentTicketQr);
+      document.getElementById('btnCheckWaitingStatus').addEventListener('click', () => {
+        if (!AppState.activeBooking) return;
+        const latest = BackendService.getBookingByRef(AppState.activeBooking.bookingRef, null, true);
+        if (!latest) return;
+        AppState.activeBooking = latest;
+        if (latest.status === 'CONFIRMED') {
+          renderSuccessTicket(latest);
+        } else if (latest.status === 'REJECTED') {
+          showErrorState(latest.rejectReason || 'ข้อมูลสลิปไม่ถูกต้อง', false);
+        } else {
+          showToast('ขณะนี้ยังอยู่ระหว่างรอเจ้าหน้าที่ฝ่ายการเงินตรวจสอบยอด', 'info');
+        }
+      });
+
+      // Check My Bookings Modal
+      document.getElementById('btnCheckBooking').addEventListener('click', openMyTicketsModal);
+      document.getElementById('btnCloseMyTickets').addEventListener('click', () => closeModal('myTicketsModal'));
+      document.getElementById('lookupBookingForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const ref = document.getElementById('lookupRefInput').value.trim();
+        const email = document.getElementById('lookupEmailInput').value.trim();
+        const found = BackendService.getBookingByRef(ref, email, false);
+        if (!found) {
+          showToast('ไม่พบข้อมูลการจอง หรืออีเมลไม่ตรงกับรหัสการจองนี้', 'error');
+          return;
+        }
+        if (!AppState.myBookingRefs.includes(found.bookingRef)) {
+          AppState.myBookingRefs.unshift(found.bookingRef);
+          persistSessionRefs();
+        }
+        closeModal('myTicketsModal');
+        const stepMap = {
+          PENDING_PAYMENT: 'QR',
+          WAITING_VERIFY: 'WAITING',
+          CONFIRMED: 'SUCCESS',
+          REJECTED: 'ERROR'
+        };
+        openPaymentModal(found, stepMap[found.status] || 'ERROR');
+      });
+
+      // Secret Admin Access Triggers:
+      // 1) Footer 5-Tap within 3 seconds
+      let footerTapCount = 0;
+      let footerTapTimer = null;
+      document.getElementById('footerBrandTrigger').addEventListener('click', () => {
+        footerTapCount++;
+        if (footerTapTimer) clearTimeout(footerTapTimer);
+        if (footerTapCount >= 5) {
+          footerTapCount = 0;
+          openAdminModal();
+        } else {
+          footerTapTimer = setTimeout(() => { footerTapCount = 0; }, 3000);
+        }
+      });
+
+      // 2) Keyboard Shortcut Ctrl+Shift+L / Cmd+Shift+L
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') {
+          e.preventDefault();
+          openAdminModal();
+        }
+        if (e.key === 'Escape') {
+          closeModal('checkinResultOverlay');
+          closeModal('slipLightboxModal');
+          closeModal('securityModal');
+          closeModal('myTicketsModal');
+          stopScannerCamera();
+          closeModal('adminModal');
+        }
+      });
+
+      // 3) Direct URL Hash #admin-nourneer35
+      const checkAdminHash = () => {
+        if (window.location.hash === '#admin-nourneer35') {
+          openAdminModal();
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          }
+        }
+      };
+      checkAdminHash();
+      window.addEventListener('hashchange', checkAdminHash);
+
+      // Admin Modal Controls
+      document.getElementById('btnCloseAdmin').addEventListener('click', () => {
+        stopScannerCamera();
+        closeModal('adminModal');
+      });
+      document.getElementById('btnCloseSlipLightbox').addEventListener('click', () => closeModal('slipLightboxModal'));
+      document.getElementById('slipLightboxModal').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeModal('slipLightboxModal');
+      });
+
+      document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('adminEmailInput').value.trim().toLowerCase();
+        const pin = document.getElementById('adminPinInput').value.trim();
+        // Production note: verify via Backend POST /api/admin/login with Supabase Auth + admin_users table
+        if (email === 'finance@kku.ac.th' && pin === 'NN35FINANCE') {
+          AppState.isAdminLoggedIn = true;
+          AppState.adminEmail = email;
+          AppState.adminRole = 'FINANCE';
+          document.getElementById('adminPinInput').value = '';
+          syncAdminVisibility();
+          showToast('เข้าสู่ระบบฝ่ายการเงิน/แอดมินเรียบร้อยแล้ว', 'success');
+        } else if (email === 'staff@kku.ac.th' && pin === 'NN35STAFF') {
+          AppState.isAdminLoggedIn = true;
+          AppState.adminEmail = email;
+          AppState.adminRole = 'STAFF';
+          document.getElementById('adminPinInput').value = '';
+          syncAdminVisibility();
+          showToast('เข้าสู่ระบบทีมงานสแกนตั๋วหน้างาน (Check-in) แล้ว', 'success');
+        } else {
+          showToast('อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'error');
+        }
+      });
+
+      document.getElementById('btnAdminLogout').addEventListener('click', () => {
+        stopScannerCamera();
+        AppState.isAdminLoggedIn = false;
+        AppState.adminEmail = '';
+        AppState.adminRole = '';
+        document.getElementById('adminEmailInput').value = '';
+        document.getElementById('adminPinInput').value = '';
+        syncAdminVisibility();
+      });
+
+      // Ticket QR Check-in Scanner Controls
+      document.getElementById('btnStartCamera').addEventListener('click', startScannerCamera);
+      document.getElementById('btnStopCamera').addEventListener('click', stopScannerCamera);
+      document.getElementById('scannerShowtimeFilter').addEventListener('change', renderScannerStatsAndLog);
+
+      document.getElementById('scannerFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const decoded = scanQrFromImageElement(img);
+            processScannedTicket(decoded || '', false);
+          };
+          img.onerror = () => showToast('ไม่สามารถอ่านไฟล์รูปภาพนี้ได้', 'error');
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('scannerManualForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('scannerManualInput');
+        const val = input.value.trim();
+        if (!val) return;
+        processScannedTicket(val, true);
+        input.value = '';
+      });
+
+      document.getElementById('btnDismissCheckinResult').addEventListener('click', () => {
+        AppState.scannerCooldownUntil = Date.now() + 1500;
+        closeModal('checkinResultOverlay');
+      });
+
+      // Admin Tabs & Filters
+      document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
+      });
+
+      document.querySelectorAll('.admin-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          AppState.adminFilter = btn.dataset.filter;
+          document.querySelectorAll('.admin-filter-btn').forEach((b) => {
+            const active = b.dataset.filter === AppState.adminFilter;
+            b.className = active
+              ? 'admin-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-ink text-white'
+              : 'admin-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-linen text-ink';
+          });
+          renderAdminDashboard();
+        });
+      });
+
+      document.getElementById('btnExportCsv').addEventListener('click', exportAdminCsv);
+
+      document.getElementById('btnSaveApiConfig').addEventListener('click', () => {
+        const url = document.getElementById('apiBaseUrlInput').value.trim();
+        BackendService.setApiBaseUrl(url);
+        document.getElementById('currentBackendModeLabel').textContent = url
+          ? `Production API (${url})`
+          : 'โหมดทดสอบในเครื่อง (Sandbox)';
+        showToast(url ? 'บันทึก Production API Endpoint แล้ว' : 'สลับกลับสู่โหมด Sandbox แล้ว', 'success');
+      });
+
+      document.getElementById('btnSavePromptPayConfig').addEventListener('click', () => {
+        const id = document.getElementById('cfgPromptPayId').value.trim();
+        const name = document.getElementById('cfgAccountName').value.trim();
+        BackendService.setPromptPayConfig(id, name);
+        showToast('อัปเดตข้อมูลบัญชี PromptPay เรียบร้อยแล้ว', 'success');
+      });
+
+      document.getElementById('toggleSandboxSlipHelper').addEventListener('change', (e) => {
+        AppState.enableSandboxSlipHelper = e.target.checked;
+        showToast(
+          AppState.enableSandboxSlipHelper ? 'เปิดปุ่มสร้างสลิปทดสอบในหน้าอัปโหลดแล้ว' : 'ปิดปุ่มสร้างสลิปทดสอบแล้ว',
+          'info'
+        );
+      });
+
+      // Security Info Modal
+      const openSec = () => openModal('securityModal');
+      document.getElementById('btnSecurityInfo').addEventListener('click', openSec);
+      document.getElementById('btnFooterSecurity').addEventListener('click', openSec);
+      document.getElementById('btnCloseSecurity').addEventListener('click', () => closeModal('securityModal'));
+
+      // Responsive Resize
+      window.addEventListener('resize', fitMapToScreen);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener('load', initApp);
+  </script>
+</body>
+</html>
