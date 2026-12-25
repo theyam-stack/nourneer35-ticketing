@@ -1,0 +1,521 @@
+/* ==========================================================================
+   Check in No Check out | The Musical — NourNeer 35
+   styles.css (ธีมโรงแรม 5 ดาว & โรงละครหรูหรา: Ivory / Crimson / Gold)
+   ========================================================================== */
+
+:root {
+  --ivory: #FAF8F4;
+  --crimson: #6B0F1A;
+  --crimson-deep: #4A0A10;
+  --crimson-bright: #8B1E28;
+  --gold: #C9A24B;
+  --gold-bright: #F3DC92;
+  --gold-dark: #9A7426;
+  --ink: #1F1916;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--ivory);
+  color: var(--ink);
+  font-family: 'IBM Plex Sans Thai', 'Noto Sans Thai', 'Montserrat', sans-serif;
+  line-height: 1.88;
+  letter-spacing: 0.01em;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.56;
+}
+
+/* ===== โลโก้ SVG & อนิเมชันหรูหรามีคลาส ===== */
+.logo-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.logo-svg {
+  overflow: visible;
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.35));
+}
+
+.logo-hero-float {
+  animation: logoFloatGraceful 7.6s ease-in-out infinite;
+}
+
+.logo-glow-aura {
+  position: absolute;
+  inset: -14%;
+  background: radial-gradient(circle, rgba(243, 220, 146, 0.22) 0%, rgba(201, 162, 75, 0.08) 42%, transparent 72%);
+  pointer-events: none;
+  animation: auraPulse 5.8s ease-in-out infinite;
+}
+
+.diamond-glint {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  background: radial-gradient(circle, #FFFDF5 0%, #F3DC92 40%, transparent 70%);
+  clip-path: polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%);
+  opacity: 0;
+  animation: glintFade 4.8s ease-in-out infinite;
+}
+
+@keyframes logoFloatGraceful {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-7px) scale(1.012); }
+}
+
+@keyframes auraPulse {
+  0%, 100% { opacity: 0.6; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+@keyframes glintFade {
+  0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  45%, 55% { opacity: 0.88; transform: scale(1.1) rotate(12deg); }
+}
+
+/* ===== ผ้าม่านกำมะหยี่สีแดงเปิดฉาก (~5 วินาที) ===== */
+#curtainIntroOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #5D0B14 0%, #2B0409 80%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+
+#curtainIntroOverlay.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  display: none;
+}
+
+.curtain-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52%;
+  z-index: 2;
+  background: repeating-linear-gradient(90deg, #43060C 0px, #7A101C 22px, #580912 42px, #370409 64px);
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.62);
+  transition: transform 1.05s cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.curtain-left {
+  left: 0;
+  border-right: 2px solid rgba(201, 162, 75, 0.45);
+}
+
+.curtain-right {
+  right: 0;
+  border-left: 2px solid rgba(201, 162, 75, 0.45);
+}
+
+#curtainIntroOverlay.is-open .curtain-left {
+  transform: translateX(-102%);
+}
+
+#curtainIntroOverlay.is-open .curtain-right {
+  transform: translateX(102%);
+}
+
+.curtain-tieback {
+  position: absolute;
+  top: 56%;
+  width: 78px;
+  height: 22px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8F6B24, #F3DC92, #B88B2E);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.curtain-tieback-left {
+  right: 16px;
+  transform: rotate(-14deg);
+}
+
+.curtain-tieback-right {
+  left: 16px;
+  transform: rotate(14deg);
+}
+
+.curtain-tassel {
+  position: absolute;
+  top: 58%;
+  width: 14px;
+  height: 54px;
+  border-radius: 4px 4px 10px 10px;
+  background: linear-gradient(180deg, #F3DC92 0%, #C9A24B 30%, #7C5A1A 100%);
+  box-shadow: 0 6px 10px rgba(0, 0, 0, 0.4);
+}
+
+.curtain-valance {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 48px;
+  z-index: 3;
+  background: linear-gradient(180deg, #2D0408 0%, #6D0F19 72%, #47080F 100%);
+  border-bottom: 3px solid #D4AF37;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+
+.curtain-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #9A7426, #F3DC92, #FFFFFF, #D4AF37);
+  transition: width 3.7s linear;
+}
+
+/* ===== แบนเนอร์เคาต์ดาวน์โปรโมชั่น: แดง - ขาว - ทอง หรูหรา ===== */
+.promo-banner-lux {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #4A0810 0%, #7C1320 48%, #520A12 100%);
+  border: 1.5px solid #D4AF37;
+  box-shadow: 0 22px 54px -18px rgba(74, 8, 16, 0.55), inset 0 0 0 1px rgba(243, 220, 146, 0.35);
+}
+
+.promo-banner-lux::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(243, 220, 146, 0.22), transparent 36%),
+    radial-gradient(circle at 88% 82%, rgba(255, 255, 255, 0.12), transparent 34%),
+    repeating-linear-gradient(45deg, rgba(243, 220, 146, 0.03) 0px, rgba(243, 220, 146, 0.03) 2px, transparent 2px, transparent 18px);
+}
+
+.promo-digit-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FCF8EE 100%);
+  border: 1.5px solid #E2C36B;
+  border-top: 4px solid #D4AF37;
+  box-shadow: 0 10px 24px -8px rgba(32, 4, 8, 0.55), inset 0 1px 0 #FFFFFF;
+  min-width: 68px;
+}
+
+@media (min-width: 640px) {
+  .promo-digit-card {
+    min-width: 88px;
+  }
+}
+
+.promo-digit-val {
+  font-variant-numeric: tabular-nums;
+  color: #6B0F1A;
+  line-height: 1.05;
+  text-shadow: 0 1px 0 rgba(201, 162, 75, 0.25);
+}
+
+.promo-digit-card.is-sec {
+  animation: secPulseLux 1s ease-in-out infinite;
+}
+
+@keyframes secPulseLux {
+  0%, 100% { transform: scale(1); }
+  15% { transform: scale(1.03); box-shadow: 0 12px 26px -6px rgba(243, 220, 146, 0.45); }
+}
+
+.promo-zone-chip {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(212, 175, 55, 0.75);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.4);
+}
+
+/* ===== ปุ่มประตูเปิดพร้อมแสงแดง/ทอง ===== */
+.btn-door-confirm {
+  background: linear-gradient(135deg, #6B0F1A 0%, #9E1F2E 52%, #590B14 100%);
+  border: 1.5px solid #E5C97B;
+  box-shadow: 0 10px 28px -8px rgba(139, 30, 40, 0.68), 0 0 0 0 rgba(201, 162, 75, 0.5);
+  transition: transform 0.2s ease, box-shadow 0.25s ease;
+}
+
+.btn-door-confirm:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px -8px rgba(139, 30, 40, 0.78), 0 0 22px rgba(243, 220, 146, 0.5);
+}
+
+.btn-door-confirm:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ===== ผังที่นั่ง & สถานะที่นั่ง ===== */
+.seat-btn {
+  width: 25px;
+  height: 25px;
+  border-radius: 6px 6px 4px 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  user-select: none;
+  border: 1px solid transparent;
+}
+
+.seat-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.08);
+}
+
+/* โซน Suite: สีดำ-ทองหรูหรา */
+.seat-suite {
+  background: linear-gradient(145deg, #1E1A16 0%, #0D0B09 100%);
+  color: var(--gold-bright);
+  border-color: #D4AF37;
+  box-shadow: inset 0 1px 0 rgba(243, 220, 146, 0.28), 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.seat-suite:hover:not(:disabled) {
+  background: linear-gradient(145deg, #2D251B 0%, #14100C 100%);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.55);
+}
+
+.seat-king  { background: #FBF0F2; color: var(--crimson); border-color: #C77E87; }
+.seat-queen { background: #EEF2F7; color: #243B53; border-color: #8CA3BA; }
+
+.seat-selected {
+  background: linear-gradient(135deg, #7C1320, var(--crimson-deep)) !important;
+  color: var(--gold-bright) !important;
+  border-color: var(--gold-bright) !important;
+  box-shadow: 0 0 0 2px var(--gold-bright), 0 4px 12px rgba(107, 15, 26, 0.55) !important;
+}
+
+.seat-pending {
+  background: #FDE68A !important;
+  color: #78350F !important;
+  border-color: #D97706 !important;
+  cursor: not-allowed;
+}
+
+/* ปรับเป็นเทาหม่นโปร่งเพื่อให้แยกออกจากที่นั่งว่าง Suite (ดำ-ทอง) ได้ชัด */
+.seat-paid {
+  background: #6B7280 !important;
+  color: #F3F4F6 !important;
+  border-color: #4B5563 !important;
+  opacity: 0.58;
+  cursor: not-allowed;
+  box-shadow: none !important;
+}
+
+.seat-vip {
+  background: #5B21B6 !important;
+  color: #F5F3FF !important;
+  border-color: #A78BFA !important;
+}
+
+.seat-offline {
+  background: #0369A1 !important;
+  color: #F0F9FF !important;
+  border-color: #7DD3FC !important;
+}
+
+.seat-closed {
+  background: repeating-linear-gradient(45deg, #E5E7EB, #E5E7EB 4px, #D1D5DB 4px, #D1D5DB 8px) !important;
+  color: #6B7280 !important;
+  border-color: #9CA3AF !important;
+  cursor: not-allowed;
+}
+
+/* ===== ผังที่นั่งแบบไม่มีกรอบดำทอง (ยึดผังอ้างอิงภาพที่ 2: ซ้าย-กลาง-ขวา มีทางเดินซ้าย/ขวา ไม่มีแบ่งตรงกลาง) ===== */
+.suite-zone-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 6px auto 0;
+  padding: 8px 6px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.suite-zone-badge {
+  display: none;
+}
+
+/* ===== การ์ดราคาโซน Suite สีดำ-ทอง ===== */
+.zone-card-suite {
+  position: relative;
+  background: linear-gradient(160deg, #1B1612 0%, #0B0907 100%);
+  border: 2px solid #D4AF37;
+  color: var(--ivory);
+  box-shadow:
+    0 0 0 3px rgba(212, 175, 55, 0.20),
+    0 18px 36px -14px rgba(10, 8, 6, 0.58);
+}
+
+/* ===== ทางเดินบนผังที่นั่ง ===== */
+.seat-map-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.seat-blocks-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.seat-block {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.seat-row-label {
+  width: 28px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: #78716C;
+  flex-shrink: 0;
+}
+
+.suite-zone-frame .seat-row-label {
+  color: #57534E;
+}
+
+.aisle-side {
+  width: 20px;
+  flex-shrink: 0;
+}
+
+.aisle-center {
+  width: 32px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 8px;
+  color: rgba(120, 113, 108, 0.6);
+}
+
+.suite-zone-frame .aisle-center {
+  color: rgba(243, 220, 146, 0.55);
+}
+
+.zone-aisle-divider {
+  width: 100%;
+  max-width: 980px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-dark);
+}
+
+.zone-aisle-divider::before,
+.zone-aisle-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed rgba(201, 162, 75, 0.55);
+}
+
+/* ===== ปุ่มเลือกวันที่ & รอบอัตโนมัติขนาดกะทัดรัด (24px | icon 24px | gap 8px | 16px | 32px) ===== */
+.compact-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 32px 10px 24px;
+  gap: 8px;
+  border-radius: 9999px;
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 600;
+  border: 1.5px solid #E2D1A7;
+  background: var(--ivory);
+  color: var(--crimson-deep);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.compact-pill-btn svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.compact-pill-btn:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: #FFF9EB;
+}
+
+.compact-pill-btn.is-active {
+  background: linear-gradient(135deg, var(--crimson) 0%, var(--crimson-bright) 100%);
+  border-color: #D4AF37;
+  color: var(--gold-bright);
+  box-shadow: 0 8px 20px -8px rgba(107, 15, 26, 0.55);
+}
+
+.compact-pill-btn.is-auto {
+  background: linear-gradient(135deg, #1B1612 0%, #0C0A08 100%);
+  border-color: #D4AF37;
+  color: var(--gold-bright);
+}
+
+.compact-pill-btn.is-auto:hover:not(:disabled) {
+  background: linear-gradient(135deg, #2B231A 0%, #15110D 100%);
+  box-shadow: 0 6px 16px -6px rgba(201, 162, 75, 0.55);
+}
+
+.compact-pill-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.compact-pill-meta {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.85;
+  margin-left: 4px;
+}
+
+/* ===== QR Box (แสดง <img> เดียวเสมอ) ===== */
+.qr-box img {
+  display: block;
+  width: 228px;
+  height: 228px;
+  margin: 0 auto;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+/* ===== แดชบอร์ดแอดมิน ===== */
+.admin-tab-active {
+  background: #6B0F1A;
+  color: #F3DC92;
+  border-color: #D4AF37;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

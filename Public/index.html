@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Check in No Check out | The Musical — NourNeer 35</title>
+  <!-- Favicon โลโก้รูกุญแจหน้าชื่อละครเวทีบนแท็บเว็บไซต์ -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235B0B14'/%3E%3Crect x='3' y='3' width='58' height='58' rx='11' fill='none' stroke='%23D4AF37' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='25' r='9' fill='%23F3DC92'/%3E%3Cpath d='M28 31h8l4 18H24z' fill='%23F3DC92'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Great+Vibes&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Noto+Serif+Thai:wght@500;600;700&family=Oswald:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: '#FAF8F4',
+            crimson: '#6B0F1A',
+            crimsonDeep: '#4A0A10',
+            crimsonBright: '#8B1E28',
+            gold: '#C9A24B',
+            goldBright: '#F3DC92',
+            goldDark: '#9A7426',
+            ink: '#1F1916',
+          },
+          fontFamily: {
+            thai: ['"IBM Plex Sans Thai"', 'Montserrat', 'sans-serif'],
+            serif: ['"Noto Serif Thai"', '"Playfair Display"', '"Cormorant Garamond"', 'serif'],
+            display: ['Oswald', 'Montserrat', 'sans-serif'],
+            script: ['"Great Vibes"', 'cursive'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- เชื่อมต่อไฟล์ CSS ที่แยกออกมา -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-ivory text-ink antialiased">
+
+  <!-- ===================== ฉากเปิดผ้าม่านกำมะหยี่สีแดง (~5 วินาที) ===================== -->
+  <div id="curtainIntroOverlay" aria-label="ฉากเปิดการแสดง">
+    <div class="curtain-valance"></div>
+    <div class="curtain-panel curtain-left">
+      <div class="curtain-tieback curtain-tieback-left"></div>
+      <div class="curtain-tassel" style="right:42px;"></div>
+    </div>
+    <div class="curtain-panel curtain-right">
+      <div class="curtain-tieback curtain-tieback-right"></div>
+      <div class="curtain-tassel" style="left:42px;"></div>
+    </div>
+    <div class="relative z-10 flex flex-col items-center px-6 text-center max-w-2xl">
+      <div class="logo-wrap w-[290px] sm:w-[440px]">
+        <div class="logo-glow-aura"></div>
+        <img src="WHITE.png" alt="Check in No Check out | The Musical" class="relative z-10 w-full h-auto drop-shadow-2xl" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+        <div style="display:none; width:100%;" data-logo-svg-slot="curtain"></div>
+      </div>
+      <p class="mt-4 text-xs sm:text-sm tracking-[0.28em] uppercase text-goldBright/90">NourNeer 35 • KKU Engineering</p>
+      <div class="mt-5 w-56 sm:w-72 h-1.5 rounded-full bg-white/15 overflow-hidden border border-gold/40">
+        <div id="curtainProgress" class="curtain-progress-bar"></div>
+      </div>
+    </div>
+    <button id="skipCurtainBtn" type="button" class="fixed bottom-6 right-6 z-20 rounded-full border border-gold/60 bg-black/35 px-4 py-2 text-xs text-goldBright backdrop-blur hover:bg-black/60 transition">
+      เข้าสู่หน้าเว็บ ›
+    </button>
+  </div>
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="sticky top-0 z-40 border-b border-gold/30 bg-ivory/92 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 h-16 sm:h-20">
+      <a href="#top" class="flex items-center gap-3 min-w-0">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson text-goldBright border border-gold/70 shadow-sm font-serif text-lg">N</div>
+        <div class="min-w-0">
+          <div class="truncate font-serif text-sm sm:text-base font-bold text-crimson tracking-wide">Check in No Check out | The Musical</div>
+          <div class="text-[11px] sm:text-xs text-stone-500 tracking-[0.14em] uppercase">by NourNeer 35</div>
+        </div>
+      </a>
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-stone-700">
+        <a href="#zones" class="hover:text-crimson transition">โซน &amp; ราคา</a>
+        <a href="#booking" class="hover:text-crimson transition">เลือกรอบ &amp; ที่นั่ง</a>
+        <a href="#guide" class="hover:text-crimson transition">ขั้นตอนการจอง</a>
+        <button type="button" id="openCheckBookingBtn" class="rounded-full border border-gold/70 bg-white px-4 py-1.5 text-xs font-semibold text-crimson hover:bg-crimson hover:text-goldBright transition">ตรวจสอบสถานะตั๋ว</button>
+      </nav>
+      <a href="#booking" class="md:hidden rounded-full bg-crimson px-3.5 py-1.5 text-xs font-semibold text-goldBright border border-gold/60">จองตั๋ว</a>
+    </div>
+  </header>
+
+  <!-- ===================== HERO ===================== -->
+  <section id="top" class="relative overflow-hidden bg-gradient-to-br from-crimsonDeep via-crimson to-[#2E050A] text-white">
+    <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(#F3DC92 1px, transparent 1px); background-size: 28px 28px;"></div>
+    <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <!-- คอลัมน์ซ้าย 58%: โลโก้ขยายใหญ่โดดเด่น -->
+        <div class="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left">
+          <div class="logo-wrap logo-hero-float w-full max-w-[360px] sm:max-w-[500px] lg:max-w-[590px]">
+            <div class="logo-glow-aura"></div>
+            <span class="diamond-glint" style="top:10%; left:8%; animation-delay:0.4s;"></span>
+            <span class="diamond-glint" style="top:22%; right:6%; animation-delay:1.8s;"></span>
+            <span class="diamond-glint" style="bottom:16%; left:22%; animation-delay:2.9s;"></span>
+            <span class="diamond-glint" style="bottom:20%; right:16%; animation-delay:3.8s;"></span>
+            <img src="WHITE.png" alt="Check in No Check out | The Musical" class="relative z-10 w-full h-auto max-h-[400px] object-contain drop-shadow-2xl" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+            <div style="display:none; width:100%;" data-logo-svg-slot="hero"></div>
+          </div>
+        </div>
+
+        <!-- คอลัมน์ขวา 42%: รายละเอียด & CTA -->
+        <div class="lg:col-span-5 text-center lg:text-left">
+          <span class="inline-flex items-center gap-2 rounded-full border border-gold/60 bg-black/25 px-4 py-1.5 text-xs font-medium tracking-[0.16em] text-goldBright">
+            ละครเวทีวิศวะ มข. ครั้งที่ 35
+          </span>
+          <h1 class="mt-5 font-serif text-3xl sm:text-4xl font-bold tracking-tight text-white">
+            Check in No Check out<br /><span class="text-goldBright">| The Musical</span>
+          </h1>
+          <div class="my-5 h-px w-24 mx-auto lg:mx-0 bg-gradient-to-r from-gold to-transparent"></div>
+          <p class="text-sm sm:text-base text-white/90 leading-relaxed">
+            ห้องประชุมชั้น 4 อาคาร 50 ปี วิศวะรวมใจ<br />คณะวิศวกรรมศาสตร์ มหาวิทยาลัยขอนแก่น
+          </p>
+          <p id="heroScheduleRange" class="mt-3 text-sm sm:text-base font-semibold text-goldBright">
+            วันที่ 19–21 กุมภาพันธ์ 2570 • วันละ 2 รอบ (รวม 6 รอบ)
+          </p>
+          <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+            <a href="#booking" class="btn-door-confirm inline-flex items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-sm font-semibold text-goldBright">
+              เลือกที่นั่งและจองตั๋วทันที
+            </a>
+            <button type="button" id="heroCheckBtn" class="rounded-xl border border-gold/55 bg-white/10 px-6 py-3.5 text-sm font-medium text-white hover:bg-white/20 transition">
+              เช็กสถานะ / ดาวน์โหลดตั๋ว
+            </button>
+          </div>
+          <p id="sandboxBadge" class="hidden mt-4 inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 border border-amber-300/60 px-3 py-1 text-[11px] text-amber-100">
+            โหมดจำลองในเครื่อง (ยังไม่ได้ต่อ API จริง)
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== แบนเนอร์เคาต์ดาวน์โปรโมชั่น (แดง - ขาว - ทอง) ===================== -->
+  <section id="promoCountdownSection" class="hidden mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
+    <div class="promo-banner-lux rounded-3xl p-5 sm:p-8 lg:p-9 text-white">
+      <div class="relative z-10 flex flex-col gap-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="text-center lg:text-left max-w-xl">
+            <div class="inline-flex flex-wrap items-center justify-center lg:justify-start gap-2">
+              <span id="promoBadgeText" class="rounded-full bg-gradient-to-r from-[#F3DC92] via-[#FFFFFF] to-[#E5C97B] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-crimsonDeep shadow">
+                EARLY BIRD
+              </span>
+              <span id="promoPhasePill" class="rounded-full border border-goldBright/70 bg-black/25 px-3 py-1 text-[11px] font-medium text-goldBright">
+                กำลังเปิดให้จองราคาพิเศษ
+              </span>
+            </div>
+            <h2 id="promoHeadline" class="mt-3 font-serif text-2xl sm:text-3xl font-bold text-white tracking-wide">
+              ลดราคาพิเศษช่วงเปิดจอง
+            </h2>
+            <p id="promoSubtitle" class="mt-1.5 text-sm text-white/90">
+              ยอดรวมคิดจากระบบจริงตามเวลาที่เหลืออยู่
+            </p>
+            <p id="promoWindowLabel" class="mt-2 text-xs text-goldBright/95"></p>
+          </div>
+
+          <div class="flex flex-col items-center lg:items-end gap-2">
+            <div id="promoCountdownHeading" class="text-[11px] sm:text-xs font-semibold tracking-[0.2em] uppercase text-goldBright">
+              สิ้นสุดโปรโมชันในอีก
+            </div>
+            <div class="flex items-center gap-2 sm:gap-3" role="timer" aria-live="polite">
+              <div class="promo-digit-card rounded-2xl px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-center">
+                <div id="cdDays" class="promo-digit-val font-display text-3xl sm:text-4xl font-bold">00</div>
+                <div class="mt-1 text-[11px] font-semibold text-crimson/85">วัน</div>
+              </div>
+              <span class="text-goldBright font-bold text-2xl -mt-4">:</span>
+              <div class="promo-digit-card rounded-2xl px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-center">
+                <div id="cdHours" class="promo-digit-val font-display text-3xl sm:text-4xl font-bold">00</div>
+                <div class="mt-1 text-[11px] font-semibold text-crimson/85">ชั่วโมง</div>
+              </div>
+              <span class="text-goldBright font-bold text-2xl -mt-4">:</span>
+              <div class="promo-digit-card rounded-2xl px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-center">
+                <div id="cdMins" class="promo-digit-val font-display text-3xl sm:text-4xl font-bold">00</div>
+                <div class="mt-1 text-[11px] font-semibold text-crimson/85">นาที</div>
+              </div>
+              <span class="text-goldBright font-bold text-2xl -mt-4">:</span>
+              <div class="promo-digit-card is-sec rounded-2xl px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-center">
+                <div id="cdSecs" class="promo-digit-val font-display text-3xl sm:text-4xl font-bold">00</div>
+                <div class="mt-1 text-[11px] font-semibold text-crimson/85">วินาที</div>
+              </div>
+            </div>
+            <div class="mt-1 flex items-center gap-1.5 text-[11px] text-white/80">
+              <span class="inline-block h-2 w-2 rounded-full bg-emerald-300 shadow"></span>
+              <span id="serverSyncLabel">ตรงกับเวลาหน้าเว็บแล้ว</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="promoPriceChips" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+
+        <div>
+          <div class="h-2 w-full rounded-full bg-white/20 overflow-hidden border border-goldBright/45">
+            <div id="promoProgressFill" class="h-full rounded-full bg-gradient-to-r from-[#D4AF37] via-[#FFFFFF] to-[#F3DC92] transition-all duration-700" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== โซนและราคา ===================== -->
+  <section id="zones" class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+    <div class="text-center max-w-2xl mx-auto mb-10">
+      <p class="text-xs font-semibold uppercase tracking-[0.22em] text-goldDark">Seating Zones &amp; Pricing</p>
+      <h2 class="mt-2 font-serif text-2xl sm:text-3xl font-bold text-crimson">โซนที่นั่งและอัตราบัตร</h2>
+      <p class="mt-2 text-sm text-stone-600">เปิดขาย 264 ที่นั่งต่อรอบ (แถว R9 ไม่เปิดจอง)</p>
+    </div>
+    <div id="zoneCardsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+  </section>
+
+  <!-- ===================== เลือกรอบ ผังที่นั่ง และฟอร์มจอง ===================== -->
+  <section id="booking" class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-16 sm:pb-20">
+    <div class="rounded-3xl border border-gold/40 bg-white shadow-xl shadow-stone-200/70 overflow-hidden">
+      <div class="bg-gradient-to-r from-crimsonDeep via-crimson to-crimsonDeep px-6 py-5 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.2em] text-goldBright">Reservation Desk</p>
+          <h2 class="font-serif text-xl sm:text-2xl font-bold">เลือกรอบและที่นั่ง</h2>
+        </div>
+        <div id="bookingPromoPill" class="hidden rounded-full border border-goldBright/70 bg-white/10 px-4 py-1.5 text-xs font-semibold text-goldBright"></div>
+      </div>
+
+      <div class="p-5 sm:p-8 space-y-8">
+        <div>
+          <h3 class="text-sm font-bold text-crimson mb-3 flex items-center gap-2">
+            <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-crimson text-goldBright text-xs">1</span>
+            เลือกรอบการแสดง
+          </h3>
+          <div class="space-y-2.5">
+            <div id="showDateRow" class="flex flex-wrap items-center gap-2.5"></div>
+            <div id="showtimeGrid" class="flex flex-wrap items-center gap-2.5"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <h3 class="text-sm font-bold text-crimson flex items-center gap-2">
+              <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-crimson text-goldBright text-xs">2</span>
+              เลือกที่นั่ง (ไม่เกิน 10 ที่นั่งต่อครั้ง)
+            </h3>
+            <div class="flex items-center gap-2 text-xs">
+              <button type="button" id="zoomOutBtn" class="rounded-lg border border-stone-300 bg-ivory px-2.5 py-1 hover:bg-stone-100">−</button>
+              <span id="zoomLabel" class="w-12 text-center font-semibold text-stone-600">100%</span>
+              <button type="button" id="zoomInBtn" class="rounded-lg border border-stone-300 bg-ivory px-2.5 py-1 hover:bg-stone-100">+</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3 text-xs text-stone-600 mb-4 bg-ivory rounded-2xl p-3 border border-gold/25">
+            <span class="inline-flex items-center gap-1.5"><i class="inline-block w-3.5 h-3.5 rounded seat-queen border"></i> Queen (โซนรอบนอก &amp; ด้านหลัง)</span>
+            <span class="inline-flex items-center gap-1.5"><i class="inline-block w-3.5 h-3.5 rounded seat-king border"></i> King (กลางแถว R6)</span>
+            <span class="inline-flex items-center gap-1.5"><i class="inline-block w-3.5 h-3.5 rounded seat-suite border"></i> Suite ดำ–ทอง (กลางแถว R1–R5 • แนะนำ)</span>
+            <span class="inline-flex items-center gap-1.5"><i class="inline-block w-3.5 h-3.5 rounded seat-selected border"></i> ที่คุณเลือก</span>
+            <span class="inline-flex items-center gap-1.5"><i class="inline-block w-3.5 h-3.5 rounded seat-pending border"></i> รอชำระ</span>
+            <span class="inline-flex items-center gap-1.5"><i class="inline-block w-3.5 h-3.5 rounded seat-paid border"></i> จองแล้ว / ขายแล้ว</span>
+            <span class="inline-flex items-center gap-1.5"><i class="inline-block w-3.5 h-3.5 rounded seat-closed border"></i> ปิดไม่เปิดจอง (R9)</span>
+          </div>
+
+          <div class="overflow-x-auto rounded-2xl border border-gold/30 bg-[#FDFBF7] p-4 sm:p-6">
+            <div id="seatMapZoomContainer" class="w-max mx-auto px-2 origin-top-left transition-transform duration-200">
+              <div class="mx-auto mb-6 max-w-2xl rounded-b-3xl bg-gradient-to-b from-crimson to-crimsonDeep py-2.5 text-center text-xs font-bold tracking-[0.35em] text-goldBright shadow-md border-b-2 border-gold">
+                STAGE • เวทีการแสดง
+              </div>
+              <div id="publicSeatMap" class="flex flex-col items-center gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-2">
+          <form id="bookingForm" class="lg:col-span-7 space-y-4">
+            <h3 class="text-sm font-bold text-crimson flex items-center gap-2">
+              <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-crimson text-goldBright text-xs">3</span>
+              กรอกข้อมูลรับบัตร
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-stone-700 mb-1">ชื่อ–นามสกุล *</label>
+                <input id="buyerName" required type="text" placeholder="เช่น กัญญาณัฐ ใจดี" class="w-full rounded-xl border border-stone-300 bg-ivory px-4 py-2.5 text-sm focus:border-crimson focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-stone-700 mb-1">เบอร์โทรศัพท์ *</label>
+                <input id="buyerPhone" required type="tel" placeholder="0812345678" class="w-full rounded-xl border border-stone-300 bg-ivory px-4 py-2.5 text-sm focus:border-crimson focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-700 mb-1">อีเมลสำหรับรับตั๋ว (แนะนำ @kku.ac.th หรือ @gmail.com) *</label>
+              <input id="buyerEmail" required type="email" placeholder="example@kku.ac.th" class="w-full rounded-xl border border-stone-300 bg-ivory px-4 py-2.5 text-sm focus:border-crimson focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-700 mb-1">คณะ (ถ้าเป็นบุคคลภายนอกให้ใส่ -) *</label>
+              <input id="buyerFaculty" required type="text" placeholder="เช่น วิศวกรรมศาสตร์ หรือ -" class="w-full rounded-xl border border-stone-300 bg-ivory px-4 py-2.5 text-sm focus:border-crimson focus:outline-none" />
+            </div>
+            <button id="confirmBookingBtn" type="submit" disabled class="btn-door-confirm w-full rounded-2xl py-4 px-6 text-sm sm:text-base font-bold text-goldBright flex items-center justify-center gap-3">
+              <span>🚪 ยืนยันที่นั่งและไปจ่ายเงิน</span>
+            </button>
+          </form>
+
+          <div class="lg:col-span-5">
+            <div class="rounded-2xl border border-gold/45 bg-ivory p-5 sm:p-6 space-y-4">
+              <h4 class="font-serif text-lg font-bold text-crimson border-b border-gold/30 pb-2">สรุปรายการจองของคุณ</h4>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between gap-3"><span class="text-stone-500">รอบที่เลือก</span><span id="sumShowtime" class="font-semibold text-right">-</span></div>
+                <div class="flex justify-between gap-3"><span class="text-stone-500">ที่นั่ง</span><span id="sumSeats" class="font-semibold text-right break-all">ยังไม่ได้เลือก</span></div>
+                <div class="flex justify-between gap-3"><span class="text-stone-500">จำนวนบัตร</span><span id="sumCount" class="font-semibold">0 ใบ</span></div>
+                <div class="flex justify-between gap-3"><span class="text-stone-500">ราคาปกติ</span><span id="sumBaseTotal" class="font-medium text-stone-600">0 บาท</span></div>
+                <div id="sumDiscountRow" class="hidden flex justify-between gap-3 text-emerald-700 font-semibold">
+                  <span id="sumDiscountLabel">ส่วนลดโปรโมชัน</span>
+                  <span id="sumDiscountAmt">-0 บาท</span>
+                </div>
+                <div class="pt-3 border-t border-gold/30 flex justify-between items-baseline">
+                  <span class="font-bold text-ink">รวมยอดที่ต้องชำระ</span>
+                  <span id="sumGrandTotal" class="font-serif text-2xl font-bold text-crimson">0 บาท</span>
+                </div>
+              </div>
+              <p class="text-[11px] text-stone-500 leading-relaxed">
+                * จองที่นั่งไว้ให้ 15 นาที ยอดรวมคิดตามจริงตอนกดจอง
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ขั้นตอนการจอง 3 สเต็ป ===================== -->
+  <section id="guide" class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="rounded-2xl border border-gold/35 bg-white p-6">
+        <div class="font-serif text-3xl font-bold text-gold">01</div>
+        <h3 class="mt-2 font-bold text-crimson">เลือกรอบและที่นั่ง</h3>
+        <p class="mt-1.5 text-sm text-stone-600">จิ้มเลือกที่นั่งที่ชอบได้เลย ถ้าอยู่ในช่วงลดราคาระบบจะคิดให้ทันที</p>
+      </div>
+      <div class="rounded-2xl border border-gold/35 bg-white p-6">
+        <div class="font-serif text-3xl font-bold text-gold">02</div>
+        <h3 class="mt-2 font-bold text-crimson">สแกน QR &amp; แนบสลิป</h3>
+        <p class="mt-1.5 text-sm text-stone-600">โอนตามยอดที่ขึ้นในหน้าจ่ายเงินภายใน 15 นาที แล้วอัปโหลดสลิป</p>
+      </div>
+      <div class="rounded-2xl border border-gold/35 bg-white p-6">
+        <div class="font-serif text-3xl font-bold text-gold">03</div>
+        <h3 class="mt-2 font-bold text-crimson">รับ E-Ticket การ์ดหรู</h3>
+        <p class="mt-1.5 text-sm text-stone-600">พอการเงินตรวจผ่าน จะได้ตั๋วรูปภาพเก็บไว้ยื่นหน้างานได้เลย</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== FOOTER (แตะ THEATER by NourNeer 35 5 ครั้ง) ===================== -->
+  <footer class="bg-crimsonDeep text-white/90 border-t-2 border-gold/60">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 flex flex-col md:flex-row items-center justify-between gap-8">
+      <div class="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+        <div class="w-40 shrink-0">
+          <img src="WHITE.png" alt="Check in No Check out | The Musical" class="h-12 sm:h-14 w-auto mx-auto object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <div style="display:none; width:100%;" data-logo-svg-slot="footer"></div>
+        </div>
+        <div>
+          <p class="font-serif text-base font-bold text-goldBright">Check in No Check out | The Musical</p>
+          <p class="text-xs text-white/75 mt-1">ห้องประชุมชั้น 4 อาคาร 50 ปี วิศวะรวมใจ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยขอนแก่น</p>
+          <p id="footerScheduleLine" class="text-xs text-goldBright/85 mt-0.5">19–21 กุมภาพันธ์ 2570 • วันละ 2 รอบ</p>
+        </div>
+      </div>
+      <div class="text-center md:text-right">
+        <button id="secretAdminTrigger" type="button" class="text-xs sm:text-sm font-semibold tracking-[0.2em] text-goldBright/90 hover:text-white transition select-none">
+          THEATER by NourNeer 35
+        </button>
+        <p class="text-[11px] text-white/55 mt-1">© 2027 NourNeer 35 • Faculty of Engineering, Khon Kaen University</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================== MODAL: ชำระเงิน & QR Code อันเดียว ===================== -->
+  <div id="paymentModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-lg rounded-3xl bg-white shadow-2xl overflow-hidden my-6">
+      <div class="bg-gradient-to-r from-crimsonDeep to-crimson px-6 py-5 text-white flex items-center justify-between pt-6">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.2em] text-goldBright">ขั้นตอนที่ 1 จาก 2 • ชำระเงิน</p>
+          <h3 class="font-serif text-xl font-bold">รหัสการจอง <span id="payBookingCode">-</span></h3>
+        </div>
+        <button type="button" data-close-modal="paymentModal" class="h-9 w-9 rounded-full bg-white/15 hover:bg-white/25 text-white text-lg">×</button>
+      </div>
+      <div class="p-6 space-y-5">
+        <div class="flex items-center justify-between rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs font-semibold text-amber-900">
+          <span id="payStatusText">สถานะ: ยังไม่ชำระเงิน (ล็อกที่นั่งแล้ว)</span>
+          <span>เหลือเวลา <span id="payHoldTimer" class="font-mono text-crimson">15:00</span></span>
+        </div>
+
+        <div class="space-y-1.5 text-sm border-b border-stone-200 pb-4">
+          <div class="flex justify-between gap-2"><span class="text-stone-500">รอบการแสดง</span><span id="payShowtime" class="font-semibold text-right">-</span></div>
+          <div class="flex justify-between gap-2"><span class="text-stone-500">ที่นั่ง</span><span id="paySeats" class="font-semibold text-right">-</span></div>
+          <div id="payDiscountRow" class="hidden flex justify-between gap-2 text-emerald-700"><span id="payDiscountLabel">ส่วนลดโปรโมชัน</span><span id="payDiscountAmt" class="font-semibold">-</span></div>
+          <div class="flex justify-between items-baseline pt-2">
+            <span class="font-bold text-ink">รวมยอดที่ต้องชำระ</span>
+            <span id="payTotalAmount" class="font-serif text-2xl font-bold text-crimson">0 บาท</span>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-gold/45 bg-ivory p-5 text-center space-y-3">
+          <p class="text-[11px] font-bold tracking-[0.2em] uppercase text-stone-500">THAI QR PAYMENT • PROMPTPAY</p>
+          <div id="singleQrContainer" class="qr-box min-h-[228px] flex items-center justify-center"></div>
+          <div id="staticQrWarning" class="hidden rounded-xl bg-amber-100 border border-amber-300 px-3 py-2 text-xs text-amber-900">
+            ใช้รูป QR แบบคงที่ — กรุณากรอกยอดโอน <b>“รวมยอดที่ต้องชำระ”</b> ให้ตรงทุกบาท
+          </div>
+          <div>
+            <p id="payPromptPayName" class="text-sm font-bold text-ink">-</p>
+            <div class="flex items-center justify-center gap-2 text-xs text-stone-600 mt-0.5">
+              <span id="payPromptPayAccount">-</span>
+              <button type="button" id="copyPromptPayBtn" class="text-crimson font-semibold underline">คัดลอก</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <label class="block text-xs font-bold text-crimson">แนบภาพสลิปการโอนเงิน (JPEG / PNG)</label>
+          <input id="slipFileInput" type="file" accept="image/*" class="block w-full text-xs text-stone-600 file:mr-3 file:rounded-lg file:border-0 file:bg-crimson file:px-4 file:py-2 file:text-xs file:font-semibold file:text-goldBright hover:file:bg-crimsonDeep" />
+          <p id="slipCheckStatus" class="text-xs text-stone-500"></p>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <button id="submitSlipBtn" type="button" class="btn-door-confirm flex-1 rounded-xl py-3 text-sm font-bold text-goldBright">
+              แจ้งโอนและแนบสลิป
+            </button>
+            <button id="viewTicketFromPayBtn" type="button" class="hidden flex-1 rounded-xl border border-gold bg-ivory py-3 text-sm font-bold text-crimson">
+              ดูการ์ด E-Ticket
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: เช็กสถานะตั๋ว ===================== -->
+  <div id="lookupModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl font-bold text-crimson">ตรวจสอบสถานะ / ดาวน์โหลดตั๋ว</h3>
+        <button type="button" data-close-modal="lookupModal" class="text-2xl text-stone-400 hover:text-ink">×</button>
+      </div>
+      <p class="text-xs text-stone-600">กรอกรหัสการจอง เช่น NN35-AB12CD</p>
+      <div class="flex gap-2">
+        <input id="lookupCodeInput" type="text" placeholder="NN35-XXXXXX" class="flex-1 rounded-xl border border-stone-300 bg-ivory px-4 py-2.5 text-sm uppercase focus:border-crimson focus:outline-none" />
+        <button id="lookupSubmitBtn" type="button" class="rounded-xl bg-crimson px-4 py-2.5 text-sm font-semibold text-goldBright">ค้นหา</button>
+      </div>
+      <div id="lookupResult" class="text-xs text-stone-600"></div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: การ์ด E-Ticket PNG ===================== -->
+  <div id="ticketModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md rounded-3xl bg-white p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-lg font-bold text-crimson">E-Ticket สำหรับสแกนเข้างาน</h3>
+        <button type="button" data-close-modal="ticketModal" class="text-2xl text-stone-400 hover:text-ink">×</button>
+      </div>
+      <canvas id="ticketCanvas" width="760" height="1140" class="hidden"></canvas>
+      <img id="ticketPreviewImg" alt="E-Ticket Card" class="w-full rounded-2xl border border-gold/45 shadow-lg" />
+      <p class="text-[11px] text-center text-stone-500">บนมือถือ/LINE สามารถกดค้างที่รูปภาพเพื่อบันทึกลงเครื่องได้ทันที</p>
+      <a id="downloadTicketLink" download="NN35-ETicket.png" class="btn-door-confirm block text-center rounded-xl py-3 text-sm font-bold text-goldBright">ดาวน์โหลดการ์ด PNG</a>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: เข้าสู่ระบบเจ้าหน้าที่ ===================== -->
+  <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white p-6 space-y-4 shadow-2xl border border-gold/50">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.2em] text-goldDark font-semibold">Staff &amp; Finance Portal</p>
+          <h3 class="font-serif text-xl font-bold text-crimson">เข้าสู่ระบบเจ้าหน้าที่</h3>
+        </div>
+        <button type="button" data-close-modal="adminLoginModal" class="text-2xl text-stone-400">×</button>
+      </div>
+      <form id="adminLoginForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">อีเมลเจ้าหน้าที่</label>
+          <input id="adminEmail" type="email" required placeholder="finance@kku.ac.th หรือ staff1@kku.ac.th" class="w-full rounded-xl border border-stone-300 bg-ivory px-4 py-2.5 text-sm focus:border-crimson focus:outline-none" />
+          <p id="adminPasswordHint" class="hidden mt-1.5 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-[11px] text-amber-900"></p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">รหัสผ่าน</label>
+          <div class="relative">
+            <input id="adminPassword" type="password" required class="w-full rounded-xl border border-stone-300 bg-ivory px-4 py-2.5 pr-11 text-sm focus:border-crimson focus:outline-none" />
+            <button id="toggleAdminPwdBtn" type="button" aria-label="แสดง/ซ่อนรหัสผ่าน" class="absolute inset-y-0 right-2 flex items-center px-2 text-stone-500 hover:text-crimson">
+              <svg id="eyeIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5S21.75 12 21.75 12s-3.75 7.5-9.75 7.5S2.25 12 2.25 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <p id="adminLoginError" class="hidden text-xs text-red-600 font-medium"></p>
+        <button type="submit" class="btn-door-confirm w-full rounded-xl py-3 text-sm font-bold text-goldBright">เข้าสู่ระบบ</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== OVERLAY: หน้าแดชบอร์ดแอดมิน & สแกนตั๋ว ===================== -->
+  <div id="adminDashboard" class="hidden fixed inset-0 z-50 bg-ivory overflow-y-auto">
+    <div class="sticky top-0 z-20 bg-crimsonDeep text-white border-b border-gold/50 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="font-serif text-lg font-bold text-goldBright">ระบบจัดการ NourNeer 35</h2>
+        <p id="adminUserBadge" class="text-[11px] text-white/80">-</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="adminLogoutBtn" type="button" class="rounded-lg border border-gold/60 px-3.5 py-1.5 text-xs font-semibold text-goldBright hover:bg-white/10">ออกจากระบบ</button>
+      </div>
+    </div>
+
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 py-5 space-y-5">
+      <div id="adminTabBar" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button type="button" data-tab="scanner" class="admin-tab whitespace-nowrap rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-semibold">📷 สแกนตั๋วเข้างาน</button>
+        <button type="button" data-tab="orders" data-finance-only class="admin-tab whitespace-nowrap rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-semibold">🧾 ตรวจสลิป</button>
+        <button type="button" data-tab="blocks" data-finance-only class="admin-tab whitespace-nowrap rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-semibold">🚫 บล็อกที่นั่ง VIP / ขายนอกระบบ</button>
+        <button type="button" data-tab="promo" data-finance-only class="admin-tab whitespace-nowrap rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-semibold">🔥 โปรโมชั่น &amp; นับถอยหลัง</button>
+        <button type="button" data-tab="showtimes" data-finance-only class="admin-tab whitespace-nowrap rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-semibold">📅 รอบ &amp; วัน–เวลาแสดง</button>
+        <button type="button" data-tab="settings" data-finance-only class="admin-tab whitespace-nowrap rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-semibold">⚙️ ตั้งค่าพร้อมเพย์</button>
+      </div>
+
+      <!-- TAB 1: SCANNER -->
+      <div id="tab-scanner" class="admin-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 rounded-2xl bg-white border border-gold/35 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-crimson text-sm">กล้องสแกน QR E-Ticket</h3>
+            <div class="flex gap-2">
+              <button id="startScanBtn" type="button" class="rounded-lg bg-crimson px-3 py-1.5 text-xs font-semibold text-goldBright">เปิดกล้อง</button>
+              <button id="switchCamBtn" type="button" class="rounded-lg border border-stone-300 px-3 py-1.5 text-xs">สลับกล้อง</button>
+              <button id="stopScanBtn" type="button" class="rounded-lg border border-stone-300 px-3 py-1.5 text-xs">หยุดกล้อง</button>
+            </div>
+          </div>
+          <div class="relative overflow-hidden rounded-2xl bg-black aspect-[4/3] sm:aspect-video flex items-center justify-center">
+            <video id="scannerVideo" playsinline muted class="w-full h-full object-cover"></video>
+            <div class="pointer-events-none absolute inset-10 border-2 border-goldBright/80 rounded-2xl"></div>
+          </div>
+          <canvas id="scannerCanvas" class="hidden"></canvas>
+        </div>
+        <div class="lg:col-span-5 rounded-2xl bg-white border border-gold/35 p-5 space-y-4">
+          <h3 class="font-bold text-crimson text-sm">กรอกรหัสตั๋วด้วยตนเอง</h3>
+          <div class="flex gap-2">
+            <input id="manualTicketInput" type="text" placeholder="พิมพ์ 6 ตัวท้ายหรือ NN35-XXXXXX" class="flex-1 rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-sm uppercase" />
+            <button id="manualCheckinBtn" type="button" class="rounded-xl bg-crimson px-4 py-2 text-xs font-bold text-goldBright">เช็กอิน</button>
+          </div>
+          <div class="rounded-xl bg-ivory border border-gold/30 p-4 text-xs space-y-1.5">
+            <div class="flex justify-between"><span>บัตรที่ชำระเงินแล้ว</span><b id="statTotalPaid">0</b></div>
+            <div class="flex justify-between"><span>เช็กอินแล้ว</span><b id="statCheckedIn" class="text-emerald-700">0</b></div>
+            <div class="flex justify-between"><span>คงเหลือยังไม่เข้างาน</span><b id="statRemaining" class="text-crimson">0</b></div>
+          </div>
+          <p class="text-[11px] text-stone-500">* รองรับบัญชี staff1–staff4@kku.ac.th ใช้งานพร้อมกันหลายเครื่อง พร้อมบันทึกผู้สแกน</p>
+        </div>
+      </div>
+
+      <!-- TAB 2: ORDERS -->
+      <div id="tab-orders" class="admin-panel hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-2">
+            <select id="orderFilterStatus" class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs">
+              <option value="ALL">ทุกสถานะ</option>
+              <option value="PENDING_REVIEW">รอตรวจสลิป</option>
+              <option value="PENDING_PAYMENT">ยังไม่ชำระ</option>
+              <option value="PAID">ชำระแล้ว / อนุมัติแล้ว</option>
+              <option value="REJECTED">ปฏิเสธสลิป</option>
+            </select>
+            <button id="refreshOrdersBtn" type="button" class="rounded-xl border border-gold bg-white px-3 py-2 text-xs font-semibold text-crimson">รีเฟรช</button>
+          </div>
+          <button id="exportCsvBtn" type="button" class="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white">Export CSV</button>
+        </div>
+        <div class="overflow-x-auto rounded-2xl border border-gold/30 bg-white">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-crimsonDeep text-goldBright">
+              <tr>
+                <th class="p-3">รหัส</th>
+                <th class="p-3">ผู้จอง</th>
+                <th class="p-3">รอบ</th>
+                <th class="p-3">ที่นั่ง</th>
+                <th class="p-3">ยอดชำระ</th>
+                <th class="p-3">สถานะ</th>
+                <th class="p-3">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="adminOrdersTbody" class="divide-y divide-stone-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: VIP / OFFLINE BLOCKS -->
+      <div id="tab-blocks" class="admin-panel hidden space-y-4">
+        <div class="rounded-2xl bg-white border border-gold/35 p-4 sm:p-6 space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">รอบการแสดง</label>
+              <select id="blockShowtimeSelect" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-xs"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">ประเภทการบล็อก</label>
+              <select id="blockTypeSelect" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-xs">
+                <option value="VIP">VIP / แจกฟรี (0 บาท)</option>
+                <option value="OFFLINE">ขายนอกระบบ (คิดราคาเต็ม/โปร)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">ชื่อผู้รับ / หน่วยงาน</label>
+              <input id="blockLabelInput" type="text" placeholder="เช่น คณบดี / Sponsor A" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-xs" />
+            </div>
+            <div class="flex items-end">
+              <button id="createBlockBtn" type="button" class="btn-door-confirm w-full rounded-xl py-2.5 text-xs font-bold text-goldBright">ยืนยันบล็อกที่นั่งที่เลือก</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5 items-center text-[11px]">
+            <span class="font-semibold text-stone-600 mr-1">เลือกทั้งแถว:</span>
+            <button type="button" data-select-row="R1" class="row-quick-btn rounded-lg border border-stone-300 bg-ivory px-2.5 py-1">R1</button>
+            <button type="button" data-select-row="R2" class="row-quick-btn rounded-lg border border-stone-300 bg-ivory px-2.5 py-1">R2</button>
+            <button type="button" data-select-row="R3" class="row-quick-btn rounded-lg border border-stone-300 bg-ivory px-2.5 py-1">R3</button>
+            <button type="button" data-select-row="R4" class="row-quick-btn rounded-lg border border-stone-300 bg-ivory px-2.5 py-1">R4</button>
+            <button type="button" data-select-row="R5" class="row-quick-btn rounded-lg border border-stone-300 bg-ivory px-2.5 py-1">R5</button>
+            <button type="button" data-select-row="R6" class="row-quick-btn rounded-lg border border-stone-300 bg-ivory px-2.5 py-1">R6</button>
+            <button type="button" data-select-row="R7" class="row-quick-btn rounded-lg border border-stone-300 bg-ivory px-2.5 py-1">R7</button>
+            <button type="button" data-select-row="R8" class="row-quick-btn rounded-lg border border-stone-300 bg-ivory px-2.5 py-1">R8</button>
+            <span class="text-stone-400 ml-2">(R9 ปิดถาวร)</span>
+          </div>
+          <div class="overflow-x-auto rounded-2xl border border-gold/25 bg-[#FDFBF7] p-4">
+            <div id="adminBlockSeatMap" class="min-w-[820px] space-y-2 flex flex-col items-center"></div>
+          </div>
+          <div>
+            <h4 class="font-bold text-crimson text-xs mb-2">รายการที่นั่งที่บล็อกไว้ในรอบนี้</h4>
+            <div id="activeBlocksList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PROMOTION & COUNTDOWN -->
+      <div id="tab-promo" class="admin-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 rounded-2xl bg-white border border-gold/40 p-5 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-serif text-xl font-bold text-crimson">ตั้งค่าโปรโมชั่น &amp; เคาต์ดาวน์</h3>
+                <p class="text-xs text-stone-500">เวลาทั้งหมดอ้างอิงเวลาไทย (GMT+7) และคำนวณยอดลดฝั่งเซิร์ฟเวอร์เท่านั้น</p>
+              </div>
+              <label class="inline-flex items-center gap-2 rounded-full border border-gold/50 bg-ivory px-3 py-1.5 text-xs font-bold text-crimson cursor-pointer">
+                <input id="promoEnabledInput" type="checkbox" class="accent-crimson" />
+                เปิดใช้งานโปรโมชั่น
+              </label>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-2">เลือกรูปแบบการลดราคา</label>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <label class="cursor-pointer rounded-xl border border-stone-300 p-3 flex items-start gap-2 has-[:checked]:border-crimson has-[:checked]:bg-rose-50">
+                  <input type="radio" name="promoMode" value="custom_zone" class="mt-0.5 accent-crimson" checked />
+                  <span><b>แยกตามโซน</b><br /><span class="text-stone-500">กำหนดราคาเองทีละโซน</span></span>
+                </label>
+                <label class="cursor-pointer rounded-xl border border-stone-300 p-3 flex items-start gap-2 has-[:checked]:border-crimson has-[:checked]:bg-rose-50">
+                  <input type="radio" name="promoMode" value="flat_all" class="mt-0.5 accent-crimson" />
+                  <span><b>ราคาเดียวทุกโซน</b><br /><span class="text-stone-500">เช่น เหลือใบละ 129 ฿</span></span>
+                </label>
+                <label class="cursor-pointer rounded-xl border border-stone-300 p-3 flex items-start gap-2 has-[:checked]:border-crimson has-[:checked]:bg-rose-50">
+                  <input type="radio" name="promoMode" value="discount_amount" class="mt-0.5 accent-crimson" />
+                  <span><b>ลดเท่ากันทุกโซน</b><br /><span class="text-stone-500">เช่น ลดใบละ 30 ฿</span></span>
+                </label>
+              </div>
+            </div>
+
+            <div id="promoFieldsCustom" class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Suite (ปกติ 199)</label>
+                <input id="promoPriceSuite" type="number" min="1" max="9999" value="169" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">King (ปกติ 179)</label>
+                <input id="promoPriceKing" type="number" min="1" max="9999" value="149" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Queen (ปกติ 159)</label>
+                <input id="promoPriceQueen" type="number" min="1" max="9999" value="129" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-sm" />
+              </div>
+            </div>
+
+            <div id="promoFieldsFlat" class="hidden">
+              <label class="block text-xs font-semibold mb-1">ราคาพิเศษเดียวสำหรับทุกโซน (บาท/ใบ)</label>
+              <input id="promoFlatPrice" type="number" min="1" max="9999" value="129" class="w-full sm:w-56 rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-sm" />
+            </div>
+
+            <div id="promoFieldsDiscount" class="hidden">
+              <label class="block text-xs font-semibold mb-1">จำนวนเงินส่วนลดต่อใบ ทุกโซน (บาท)</label>
+              <input id="promoDiscountAmt" type="number" min="0" max="9999" value="30" class="w-full sm:w-56 rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-sm" />
+            </div>
+
+            <div class="space-y-3 border-t border-stone-200 pt-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-stone-700">ตั้งช่วงเวลาด่วน:</span>
+                <button type="button" data-preset-days="3" class="promo-preset-btn rounded-lg border border-gold bg-amber-50 px-3 py-1.5 text-xs font-semibold text-crimson hover:bg-amber-100">เริ่มทันที • 3 วัน</button>
+                <button type="button" data-preset-days="7" class="promo-preset-btn rounded-lg border border-gold bg-amber-50 px-3 py-1.5 text-xs font-semibold text-crimson hover:bg-amber-100">เริ่มทันที • 7 วัน</button>
+                <button type="button" data-preset-days="14" class="promo-preset-btn rounded-lg border border-gold bg-amber-50 px-3 py-1.5 text-xs font-semibold text-crimson hover:bg-amber-100">เริ่มทันที • 14 วัน</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">วัน–เวลาเริ่มต้น (เวลาไทย GMT+7)</label>
+                  <input id="promoStartInput" type="datetime-local" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">วัน–เวลาสิ้นสุด (เวลาไทย GMT+7)</label>
+                  <input id="promoEndInput" type="datetime-local" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-xs" />
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-stone-200 pt-4">
+              <div>
+                <label class="block text-xs font-semibold mb-1">ป้ายกำกับ (Badge)</label>
+                <input id="promoBadgeInput" type="text" maxlength="28" value="EARLY BIRD" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-xs" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold mb-1">หัวข้อแบนเนอร์</label>
+                <input id="promoTitleInput" type="text" maxlength="80" value="โปรโมชันพิเศษช่วงเปิดจองรอบแรก" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-xs" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-semibold mb-1">คำอธิบายสั้นใต้หัวข้อ</label>
+                <input id="promoSubtitleInput" type="text" maxlength="120" value="ลดราคาพิเศษทุกที่นั่ง • รีบจองก่อนเวลาหมด!" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-xs" />
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 pt-2">
+              <button id="savePromoBtn" type="button" class="btn-door-confirm flex-1 rounded-xl py-3 text-sm font-bold text-goldBright">บันทึกและเปิดใช้งานโปรโมชั่น</button>
+              <button id="disablePromoNowBtn" type="button" class="rounded-xl border border-red-300 bg-red-50 px-5 py-3 text-sm font-bold text-red-700 hover:bg-red-100">ปิดโปรโมชั่นทันที</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-4">
+            <div class="promo-banner-lux rounded-3xl p-5 text-white space-y-4">
+              <div class="relative z-10 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="prevPromoBadge" class="rounded-full bg-gradient-to-r from-[#F3DC92] via-[#FFFFFF] to-[#E5C97B] px-3 py-0.5 text-[10px] font-bold text-crimsonDeep">EARLY BIRD</span>
+                  <span id="prevPromoStatus" class="rounded-full bg-black/30 border border-goldBright/60 px-2.5 py-0.5 text-[10px] text-goldBright">PREVIEW</span>
+                </div>
+                <h4 id="prevPromoTitle" class="font-serif text-lg font-bold">-</h4>
+                <p id="prevPromoSubtitle" class="text-xs text-white/85">-</p>
+                <div id="prevPromoPrices" class="grid grid-cols-3 gap-2 text-center"></div>
+                <p id="prevPromoWindow" class="text-[11px] text-goldBright/95"></p>
+              </div>
+            </div>
+            <div class="rounded-2xl border border-gold/35 bg-white p-4 text-xs text-stone-600 space-y-1.5">
+              <p class="font-bold text-crimson">เกราะความปลอดภัยฝั่งเซิร์ฟเวอร์</p>
+              <p>• แม้ผู้ใช้จะเปิด DevTools แก้ตัวเลขราคาหรือเปลี่ยนนาฬิกามือถือ เซิร์ฟเวอร์จะตรวจเวลาจริงและคำนวณยอดชำระใหม่ทุกครั้งที่กดจอง</p>
+              <p>• คำสั่งซื้อที่สร้างก่อนหมดโปรโมชันจะถูกล็อกยอดไว้ตลอด 15 นาที เพื่อให้ตรงกับ QR Code ระหว่างโอนเงิน</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: SHOWTIMES EDITOR -->
+      <div id="tab-showtimes" class="admin-panel hidden space-y-4">
+        <div class="rounded-2xl bg-white border border-gold/40 p-5 sm:p-6 space-y-4">
+          <div>
+            <h3 class="font-serif text-xl font-bold text-crimson">จัดการวันและเวลาแสดงทั้ง 6 รอบ</h3>
+            <p class="text-xs text-stone-500">เมื่อบันทึกแล้ว ข้อมูลจะอัปเดตทั้งหน้าแรก ปุ่มเลือกรอบ สรุปการจอง หน้าจ่ายเงิน การ์ด E-Ticket และอีเมลตั๋วทันที</p>
+          </div>
+          <div id="showtimeEditorList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          <button id="saveShowtimesBtn" type="button" class="btn-door-confirm rounded-xl px-6 py-3 text-sm font-bold text-goldBright">บันทึกวันและเวลาแสดงทั้งหมด</button>
+        </div>
+      </div>
+
+      <!-- TAB 6: PROMPTPAY SETTINGS -->
+      <div id="tab-settings" class="admin-panel hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 rounded-2xl bg-white border border-gold/40 p-5 sm:p-6 space-y-4">
+            <h3 class="font-serif text-xl font-bold text-crimson">ตั้งค่าบัญชีรับเงิน / QR พร้อมเพย์</h3>
+            <div class="flex gap-3 text-xs">
+              <label class="flex-1 cursor-pointer rounded-xl border border-stone-300 p-3 has-[:checked]:border-crimson has-[:checked]:bg-rose-50">
+                <input type="radio" name="ppMode" value="DYNAMIC" class="accent-crimson mr-1.5" checked /> <b>Dynamic QR</b> (สร้างยอดอัตโนมัติ)
+              </label>
+              <label class="flex-1 cursor-pointer rounded-xl border border-stone-300 p-3 has-[:checked]:border-crimson has-[:checked]:bg-rose-50">
+                <input type="radio" name="ppMode" value="STATIC_IMAGE" class="accent-crimson mr-1.5" /> <b>แนบรูปภาพ QR เอง</b>
+              </label>
+            </div>
+            <div id="ppDynamicFields" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">ประเภทบัญชีพร้อมเพย์</label>
+                <select id="ppAccountType" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-sm">
+                  <option value="PHONE">เบอร์โทรศัพท์ (10 หลัก)</option>
+                  <option value="NATID">เลขบัตรประชาชน (13 หลัก)</option>
+                  <option value="EWALLET">e-Wallet ID (15 หลัก)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">เลขบัญชีพร้อมเพย์</label>
+                <input id="ppAccountValue" type="text" placeholder="0812345678" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div id="ppImageFields" class="hidden space-y-2">
+              <label class="block text-xs font-semibold">อัปโหลดรูปภาพ QR Code พร้อมเพย์</label>
+              <input id="ppImageFile" type="file" accept="image/*" class="block w-full text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">ชื่อบัญชีที่แสดงให้ผู้ชมเห็น</label>
+              <input id="ppAccountName" type="text" placeholder="NourNeer 35 KKU Engineering" class="w-full rounded-xl border border-stone-300 bg-ivory px-3 py-2 text-sm" />
+            </div>
+            <button id="savePromptPayBtn" type="button" class="btn-door-confirm rounded-xl px-6 py-3 text-sm font-bold text-goldBright">บันทึกการตั้งค่าพร้อมเพย์</button>
+          </div>
+          <div class="lg:col-span-5 rounded-2xl bg-white border border-gold/40 p-5 text-center space-y-3">
+            <h4 class="font-bold text-crimson text-sm">ตัวอย่าง QR หน้าจ่ายเงิน (ทดสอบยอด 199 ฿)</h4>
+            <div id="ppPreviewBox" class="qr-box min-h-[228px] flex items-center justify-center"></div>
+            <p id="ppPreviewCaption" class="text-xs text-stone-600">-</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== FULL-SCREEN SCANNER FEEDBACK ===================== -->
+  <div id="scanResultOverlay" class="hidden fixed inset-0 z-[70] flex flex-col items-center justify-center p-6 text-white text-center cursor-pointer">
+    <div id="scanResultIcon" class="text-7xl mb-4">✓</div>
+    <h2 id="scanResultTitle" class="font-serif text-3xl sm:text-4xl font-bold">-</h2>
+    <p id="scanResultDetail" class="mt-3 text-base sm:text-lg max-w-md">-</p>
+    <p class="mt-8 text-xs tracking-widest uppercase opacity-85">แตะหน้าจอ หรือกด Space / Enter เพื่อสแกนใบถัดไป</p>
+  </div>
+
+  <!-- เชื่อมต่อไฟล์ JavaScript ที่แยกออกมา -->
+  <script src="app.js" defer></script>
+</body>
+</html>
