@@ -10,8 +10,8 @@ const DEFAULT_PROMO = {
   enabled: false,
   mode: 'custom_zone',
   badge: 'EARLY BIRD',
-  title: 'ลดราคาพิเศษช่วงเปิดจอง',
-  subtitle: 'ลดราคารอบแรก รีบจองก่อนหมดเวลา',
+  title: 'ลดราคาพิเศษ',
+  subtitle: 'ลดรอบแรก รีบจองก่อนหมดเวลา',
   start_at: '',
   end_at: '',
   custom_prices: { SUITE: 169, KING: 149, QUEEN: 139 },
@@ -273,7 +273,7 @@ async function requireAuth(req, env, roles = null) {
 export default {
   async fetch(req, env) {
     const origin = resolveOrigin(req, env);
-    if (req.method === 'OPTIONS') return jsonRes({}, 204, origin);
+    if (req.method === 'OPTIONS') return jsonRes(null, 204, origin);
     const url = new URL(req.url);
     const path = url.pathname;
 
