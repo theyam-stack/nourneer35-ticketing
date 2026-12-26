@@ -48,15 +48,19 @@ function resolveOrigin(req, env) {
 }
 
 function jsonRes(data, status = 200, origin = '*') {
-  return new Response(JSON.stringify(data), {
+  const isEmptyStatus = status === 204 || status === 205 || status === 304;
+  const headers = {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+    'Vary': 'Origin',
+  };
+  if (!isEmptyStatus) {
+    headers['Content-Type'] = 'application/json; charset=utf-8';
+  }
+  return new Response(isEmptyStatus || data === null ? null : JSON.stringify(data), {
     status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-      'Vary': 'Origin',
-    },
+    headers,
   });
 }
 
