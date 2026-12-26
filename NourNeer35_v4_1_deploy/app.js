@@ -371,9 +371,22 @@ function saveSandboxPatch(patch) {
 
 // ===== API Helper & Server Time Sync =====
 async function apiFetch(path, opts = {}) {
-  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-  if (state.adminToken) headers['Authorization'] = `Bearer ${state.adminToken}`;
-  const res = await fetch(`${API_BASE}${path}`, { ...opts, headers, cache: 'no-store' });
+  const method = (opts.method || 'GET').toUpperCase();
+  const headers = { ...(opts.headers || {}) };
+
+  if (method !== 'GET' && method !== 'HEAD' && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (state.adminToken) {
+    headers['Authorization'] = `Bearer ${state.adminToken}`;
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...opts,
+    method,
+    headers,
+    cache: 'no-store',
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return { data, res };
