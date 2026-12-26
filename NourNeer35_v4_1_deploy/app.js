@@ -389,20 +389,30 @@ async function syncConfigAndClock() {
     await fetchSeatMap(state.selectedShowtimeId);
     return;
   }
+
   try {
-    const t0 = Date.now();
-    const { data, res } = await apiFetch('/api/config');
-    const t1 = Date.now();
-    const serverMs = Number(data.server_now_ms) || Date.parse(res.headers.get('Date') || '') || t1;
-    state.serverClockOffsetMs = serverMs - (t0 + (t1 - t0) / 2);
-    state.lastServerSyncOk = true;
+    const { data } = await apiFetch('/api/config');
+    if (typeof data.server_now_ms === 'number') {
+      state.serverClockOffsetMs = data.server_now_ms - Date.now();
+    }
     if (data.promo) state.promo = { ...structuredClone(DEFAULT_PROMO), ...data.promo };
-    if (Array.isArray(data.showtimes) && data.showtimes.length) state.showtimes = data.showtimes;
-    if (data.promptpay) state.promptpay = { ...structuredClone(DEFAULT_PROMPTPAY), ...data.promptpay };
-    renderAllDynamicViews();
-  } catch (_) {
+    if (Array.isArray(data.showtimes) && data.showtimes.length) {
+      state.showtimes = data.showtimes;
+      if (!state.showtimes.some((s) => s.id === state.selectedShowtimeId)) {
+        state.selectedShowtimeId = state.showtimes[0].id;
+      }
+    }
+    if (data.promptpay) {
+      state.promptpay = { ...structuredClone(DEFAULT_PROMPTPAY), ...data.promptpay };
+    }
+    state.lastServerSyncOk = true;
+  } catch (err) {
+    // ไม่ให้ error ตอนโหลด config มาบล็อกการวาดรอบการแสดงและผังที่นั่งแรก
     state.lastServerSyncOk = false;
   }
+
+  renderAllDynamicViews();
+  await fetchSeatMap(state.selectedShowtimeId);
 }
 
 // ===== Render UI =====
