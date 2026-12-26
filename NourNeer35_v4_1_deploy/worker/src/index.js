@@ -22,7 +22,7 @@ const DEFAULT_PROMO = {
 const DEFAULT_PROMPTPAY = {
   mode: 'DYNAMIC',
   account_type: 'PHONE',
-  account_value: '0812345678',
+  account_value: '',
   account_name: 'NourNeer 35 KKU Engineering',
   qr_image_data_url: '',
 };
@@ -35,6 +35,18 @@ const USERS = {
   'staff4@kku.ac.th':  { role: 'STAFF',   envKey: 'STAFF_PASS',   fallback: 'NN35STAFF' },
 };
 
+function resolveOrigin(req, env) {
+  const reqOrigin = (req.headers.get('Origin') || '').trim().replace(/\/+$/, '');
+  const allowed = String(env.CORS_ORIGIN || '')
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  if (!allowed.length || allowed.includes('*')) return '*';
+  if (reqOrigin && allowed.includes(reqOrigin)) return reqOrigin;
+  return allowed[0];
+}
+
 function jsonRes(data, status = 200, origin = '*') {
   return new Response(JSON.stringify(data), {
     status,
@@ -43,6 +55,7 @@ function jsonRes(data, status = 200, origin = '*') {
       'Access-Control-Allow-Origin': origin,
       'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+      'Vary': 'Origin',
     },
   });
 }
@@ -54,15 +67,22 @@ function sbHeaders(env) {
     'Content-Type': 'application/json',
     'Prefer': 'return=representation',
   };
-  // ส่ง Authorization เฉพาะกรณีเป็น JWT (eyJ...) ไม่ส่ง sb_secret_ เป็น Bearer
   if (key.startsWith('eyJ')) {
     headers['Authorization'] = `Bearer ${key}`;
   }
   return headers;
 }
 
+function getSupabaseBaseUrl(env) {
+  let raw = String(env.SUPABASE_URL || '').trim();
+  raw = raw.replace(/^['"]|['"]$/g, '').replace(/\/+$/, '');
+  if (raw && !/^https?:\/\//i.test(raw)) raw = `https://${raw}`;
+  return raw;
+}
+
 async function sbSelect(env, table, query = '') {
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}?${query}`, {
+  const baseUrl = getSupabaseBaseUrl(env);
+  const res = await fetch(`${baseUrl}/rest/v1/${table}?${query}`, {
     headers: sbHeaders(env),
   });
   const text = await res.text();
@@ -80,7 +100,8 @@ async function sbSelect(env, table, query = '') {
 }
 
 async function sbInsert(env, table, payload) {
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}`, {
+  const baseUrl = getSupabaseBaseUrl(env);
+  const res = await fetch(`${baseUrl}/rest/v1/${table}`, {
     method: 'POST',
     headers: sbHeaders(env),
     body: JSON.stringify(payload),
@@ -96,7 +117,8 @@ async function sbInsert(env, table, payload) {
 }
 
 async function sbPatch(env, table, query, payload) {
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}?${query}`, {
+  const baseUrl = getSupabaseBaseUrl(env);
+  const res = await fetch(`${baseUrl}/rest/v1/${table}?${query}`, {
     method: 'PATCH',
     headers: sbHeaders(env),
     body: JSON.stringify(payload),
@@ -107,7 +129,8 @@ async function sbPatch(env, table, query, payload) {
 }
 
 async function sbDelete(env, table, query) {
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}?${query}`, {
+  const baseUrl = getSupabaseBaseUrl(env);
+  const res = await fetch(`${baseUrl}/rest/v1/${table}?${query}`, {
     method: 'DELETE',
     headers: sbHeaders(env),
   });
@@ -182,7 +205,8 @@ async function getConfig(env, key, fallback) {
 }
 
 async function setConfig(env, key, value) {
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/site_config?on_conflict=key`, {
+  const baseUrl = getSupabaseBaseUrl(env);
+  const res = await fetch(`${baseUrl}/rest/v1/site_config?on_conflict=key`, {
     method: 'POST',
     headers: { ...sbHeaders(env), 'Prefer': 'resolution=merge-duplicates,return=representation' },
     body: JSON.stringify([{ key, value_json: value, updated_at: new Date().toISOString() }]),
@@ -244,7 +268,7 @@ async function requireAuth(req, env, roles = null) {
 
 export default {
   async fetch(req, env) {
-    const origin = env.CORS_ORIGIN || '*';
+    const origin = resolveOrigin(req, env);
     if (req.method === 'OPTIONS') return jsonRes({}, 204, origin);
     const url = new URL(req.url);
     const path = url.pathname;
@@ -291,7 +315,6 @@ export default {
           return jsonRes({ error: 'กรุณากรอกข้อมูลให้ครบทุกช่อง' }, 400, origin);
         }
 
-        // ล้างที่นั่งของรายการ PENDING_PAYMENT ที่หมดอายุแล้ว
         const expired = await sbSelect(env, 'bookings', `status=eq.PENDING_PAYMENT&expires_at=lt.${encodeURIComponent(new Date().toISOString())}&select=id`);
         for (const ex of expired) {
           await sbDelete(env, 'booking_seats', `booking_id=eq.${ex.id}`);
@@ -462,7 +485,6 @@ export default {
         if (action === 'reject') {
           await sbDelete(env, 'booking_seats', `booking_id=eq.${encodeURIComponent(id)}`);
         } else {
-          // อนุมัติแล้วส่งอีเมลตั๋วยืนยันผ่าน Google Apps Script
           const rows = await sbSelect(env, 'bookings', `id=eq.${encodeURIComponent(id)}&limit=1`);
           if (rows.length) {
             const b = rows[0];
