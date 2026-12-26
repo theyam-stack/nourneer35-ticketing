@@ -1,0 +1,7 @@
+name = "nn35-ticket-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+CORS_ORIGIN = "*"
+SUPABASE_URL = "https://tnselweehhohmjyosibi.supabase.co"

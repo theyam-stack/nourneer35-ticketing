@@ -1,0 +1,552 @@
+const ZONES = {
+  SUITE: { base_price: 199 },
+  KING:  { base_price: 179 },
+  QUEEN: { base_price: 159 },
+};
+const CLOSED_MIN = 265;
+const CLOSED_MAX = 300;
+
+const DEFAULT_PROMO = {
+  enabled: false,
+  mode: 'custom_zone',
+  badge: 'EARLY BIRD',
+  title: 'ลดราคาพิเศษช่วงเปิดจอง',
+  subtitle: 'ลดราคารอบแรก รีบจองก่อนหมดเวลา',
+  start_at: '',
+  end_at: '',
+  custom_prices: { SUITE: 169, KING: 149, QUEEN: 139 },
+  flat_price: 139,
+  discount_amount: 20,
+};
+
+const DEFAULT_PROMPTPAY = {
+  mode: 'DYNAMIC',
+  account_type: 'PHONE',
+  account_value: '0812345678',
+  account_name: 'NourNeer 35 KKU Engineering',
+  qr_image_data_url: '',
+};
+
+const USERS = {
+  'finance@kku.ac.th': { role: 'FINANCE', envKey: 'FINANCE_PASS', fallback: 'NN35FINANCE' },
+  'staff1@kku.ac.th':  { role: 'STAFF',   envKey: 'STAFF_PASS',   fallback: 'NN35STAFF' },
+  'staff2@kku.ac.th':  { role: 'STAFF',   envKey: 'STAFF_PASS',   fallback: 'NN35STAFF' },
+  'staff3@kku.ac.th':  { role: 'STAFF',   envKey: 'STAFF_PASS',   fallback: 'NN35STAFF' },
+  'staff4@kku.ac.th':  { role: 'STAFF',   envKey: 'STAFF_PASS',   fallback: 'NN35STAFF' },
+};
+
+function jsonRes(data, status = 200, origin = '*') {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+    },
+  });
+}
+
+function sbHeaders(env) {
+  const key = String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const headers = {
+    'apikey': key,
+    'Content-Type': 'application/json',
+    'Prefer': 'return=representation',
+  };
+  // ส่ง Authorization เฉพาะกรณีเป็น JWT (eyJ...) ไม่ส่ง sb_secret_ เป็น Bearer
+  if (key.startsWith('eyJ')) {
+    headers['Authorization'] = `Bearer ${key}`;
+  }
+  return headers;
+}
+
+async function sbSelect(env, table, query = '') {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}?${query}`, {
+    headers: sbHeaders(env),
+  });
+  const text = await res.text();
+  let data = [];
+  try {
+    data = text ? JSON.parse(text) : [];
+  } catch {
+    data = { message: text };
+  }
+  if (!res.ok) {
+    const msg = (data && data.message) || text || `Supabase GET ${table} failed`;
+    throw new Error(`${msg} (HTTP ${res.status})`);
+  }
+  return data;
+}
+
+async function sbInsert(env, table, payload) {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}`, {
+    method: 'POST',
+    headers: sbHeaders(env),
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.message || `Supabase INSERT ${table} failed`);
+    err.code = data.code || '';
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+async function sbPatch(env, table, query, payload) {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}?${query}`, {
+    method: 'PATCH',
+    headers: sbHeaders(env),
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || `Supabase PATCH ${table} failed`);
+  return data;
+}
+
+async function sbDelete(env, table, query) {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}?${query}`, {
+    method: 'DELETE',
+    headers: sbHeaders(env),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.message || `Supabase DELETE ${table} failed`);
+  }
+}
+
+function getZoneBySeat(seatNo) {
+  if (seatNo >= CLOSED_MIN && seatNo <= CLOSED_MAX) return 'CLOSED';
+  const r4Suite = seatNo >= 102 && seatNo <= 120;
+  const r1to3Center = (seatNo >= 1 && seatNo <= 32 && seatNo >= 7 && seatNo <= 26)
+    || (seatNo >= 33 && seatNo <= 63 && seatNo >= 39 && seatNo <= 57)
+    || (seatNo >= 64 && seatNo <= 95 && seatNo >= 70 && seatNo <= 89);
+  if (r1to3Center || r4Suite) return 'SUITE';
+  if (
+    (seatNo >= 132 && seatNo <= 155) ||
+    (seatNo >= 167 && seatNo <= 187) ||
+    (seatNo >= 202 && seatNo <= 221) ||
+    (seatNo >= 238 && seatNo <= 256)
+  ) return 'KING';
+  return 'QUEEN';
+}
+
+function computePromo(promo, nowMs) {
+  const base = { SUITE: 199, KING: 179, QUEEN: 159 };
+  if (!promo || !promo.enabled) return { active: false, prices: base };
+  const s = Date.parse(promo.start_at || '');
+  const e = Date.parse(promo.end_at || '');
+  if (!s || !e || nowMs < s || nowMs >= e) return { active: false, prices: base };
+  const prices = {};
+  for (const z of ['SUITE', 'KING', 'QUEEN']) {
+    let p = base[z];
+    if (promo.mode === 'custom_zone') p = Number(promo.custom_prices?.[z] ?? base[z]);
+    else if (promo.mode === 'flat_all') p = Number(promo.flat_price ?? base[z]);
+    else if (promo.mode === 'discount_amount') p = base[z] - Number(promo.discount_amount ?? 0);
+    prices[z] = Math.max(1, Math.min(9999, Math.round(p)));
+  }
+  return { active: true, prices };
+}
+
+function crc16(str) {
+  let crc = 0xFFFF;
+  for (let i = 0; i < str.length; i++) {
+    crc ^= str.charCodeAt(i) << 8;
+    for (let b = 0; b < 8; b++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+const tlv = (id, v) => `${id}${String(v.length).padStart(2, '0')}${v}`;
+
+function buildPromptPayPayload(pp, amount) {
+  const clean = String(pp.account_value || '').replace(/\D/g, '');
+  let tag = '01', formatted = clean;
+  if (pp.account_type === 'PHONE') {
+    tag = '01';
+    formatted = clean.startsWith('0') ? `0066${clean.slice(1)}` : (clean.startsWith('66') ? `00${clean}` : clean);
+  } else if (pp.account_type === 'NATID') tag = '02';
+  else tag = '03';
+  const merchant = tlv('00', 'A000000677010111') + tlv(tag, formatted);
+  let payload = tlv('00', '01') + tlv('01', amount > 0 ? '12' : '11') + tlv('29', merchant) + tlv('53', '764');
+  if (amount > 0) payload += tlv('54', Number(amount).toFixed(2));
+  payload += tlv('58', 'TH') + '6304';
+  return payload + crc16(payload);
+}
+
+async function getConfig(env, key, fallback) {
+  const rows = await sbSelect(env, 'site_config', `key=eq.${encodeURIComponent(key)}&select=value_json`);
+  if (!rows.length) return structuredClone(fallback);
+  return { ...structuredClone(fallback), ...(rows[0].value_json || {}) };
+}
+
+async function setConfig(env, key, value) {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/site_config?on_conflict=key`, {
+    method: 'POST',
+    headers: { ...sbHeaders(env), 'Prefer': 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify([{ key, value_json: value, updated_at: new Date().toISOString() }]),
+  });
+  if (!res.ok) throw new Error('Failed to upsert site_config');
+}
+
+async function sendTicketEmailViaGas(env, booking, showtime) {
+  if (!env.GAS_WEBHOOK_URL || !booking.buyer_email) return { sent: false, reason: 'no_gas_url' };
+  const res = await fetch(env.GAS_WEBHOOK_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      secret: env.GAS_WEBHOOK_SECRET || '',
+      booking_code: booking.booking_code,
+      buyer_name: booking.buyer_name || booking.block_label || '-',
+      buyer_email: booking.buyer_email,
+      faculty: booking.faculty || '-',
+      showtime_text: showtime ? `${showtime.date_label} • ${showtime.round_label} (${showtime.time_label})` : booking.showtime_id,
+      seats: booking.seats || [],
+      total_amount: booking.total_amount || 0,
+      ticket_qr_token: booking.ticket_qr_token || booking.booking_code,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  return { sent: res.ok && data.ok !== false, response: data };
+}
+
+async function signToken(payloadObj, secret) {
+  const enc = new TextEncoder();
+  const data = btoa(JSON.stringify(payloadObj));
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret || 'dev-secret'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(data));
+  const sigHex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${data}.${sigHex}`;
+}
+
+async function verifyToken(token, secret) {
+  if (!token || !token.includes('.')) return null;
+  const [data, sigHex] = token.split('.');
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret || 'dev-secret'), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  const sigBytes = new Uint8Array((sigHex.match(/.{1,2}/g) || []).map((h) => parseInt(h, 16)));
+  const ok = await crypto.subtle.verify('HMAC', key, sigBytes, enc.encode(data));
+  if (!ok) return null;
+  const payload = JSON.parse(atob(data));
+  if (payload.exp && Date.now() > payload.exp) return null;
+  return payload;
+}
+
+async function requireAuth(req, env, roles = null) {
+  const auth = req.headers.get('Authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  const user = await verifyToken(token, env.JWT_SECRET);
+  if (!user) return null;
+  if (roles && !roles.includes(user.role)) return null;
+  return user;
+}
+
+export default {
+  async fetch(req, env) {
+    const origin = env.CORS_ORIGIN || '*';
+    if (req.method === 'OPTIONS') return jsonRes({}, 204, origin);
+    const url = new URL(req.url);
+    const path = url.pathname;
+
+    try {
+      if (req.method === 'GET' && path === '/api/config') {
+        const promo = await getConfig(env, 'promo', DEFAULT_PROMO);
+        const pp = await getConfig(env, 'promptpay', DEFAULT_PROMPTPAY);
+        const showtimes = await sbSelect(env, 'showtimes', 'select=id,date_label,round_label,time_label&order=sort_order.asc');
+        return jsonRes({
+          server_now_ms: Date.now(),
+          promo,
+          showtimes,
+          promptpay: { mode: pp.mode, account_name: pp.account_name, account_display: pp.account_value },
+        }, 200, origin);
+      }
+
+      if (req.method === 'GET' && path === '/api/seats') {
+        const showtimeId = url.searchParams.get('showtime_id') || 'SHOW1';
+        const seatRows = await sbSelect(env, 'booking_seats', `showtime_id=eq.${encodeURIComponent(showtimeId)}&select=seat_no,booking_id`);
+        const bookingIds = [...new Set(seatRows.map((r) => r.booking_id))];
+        const seats = {};
+        if (bookingIds.length) {
+          const bRows = await sbSelect(env, 'bookings', `id=in.(${bookingIds.join(',')})&select=id,status,block_type,booking_code,expires_at`);
+          const bMap = new Map(bRows.map((b) => [b.id, b]));
+          const now = Date.now();
+          for (const sr of seatRows) {
+            const b = bMap.get(sr.booking_id);
+            if (!b) continue;
+            if (['REJECTED', 'CANCELLED', 'RELEASED'].includes(b.status)) continue;
+            if (b.status === 'PENDING_PAYMENT' && Date.parse(b.expires_at || 0) < now) continue;
+            seats[sr.seat_no] = { status: b.status, block_type: b.block_type, booking_code: b.booking_code };
+          }
+        }
+        return jsonRes({ seats }, 200, origin);
+      }
+
+      if (req.method === 'POST' && path === '/api/bookings') {
+        const body = await req.json();
+        const showtimeId = String(body.showtime_id || 'SHOW1');
+        const seats = [...new Set((body.seats || []).map(Number).filter((n) => n >= 1 && n < CLOSED_MIN))];
+        if (!seats.length || seats.length > 10) return jsonRes({ error: 'เลือกที่นั่งได้ 1–10 ที่นั่ง' }, 400, origin);
+        if (!body.buyer_name || !body.buyer_phone || !body.buyer_email || !body.faculty) {
+          return jsonRes({ error: 'กรุณากรอกข้อมูลให้ครบทุกช่อง' }, 400, origin);
+        }
+
+        // ล้างที่นั่งของรายการ PENDING_PAYMENT ที่หมดอายุแล้ว
+        const expired = await sbSelect(env, 'bookings', `status=eq.PENDING_PAYMENT&expires_at=lt.${encodeURIComponent(new Date().toISOString())}&select=id`);
+        for (const ex of expired) {
+          await sbDelete(env, 'booking_seats', `booking_id=eq.${ex.id}`);
+        }
+
+        const promo = await getConfig(env, 'promo', DEFAULT_PROMO);
+        const pInfo = computePromo(promo, Date.now());
+        let baseTotal = 0, totalAmount = 0;
+        const seatPrices = seats.map((s) => {
+          const z = getZoneBySeat(s);
+          const bp = ZONES[z].base_price;
+          const p = pInfo.active ? pInfo.prices[z] : bp;
+          baseTotal += bp;
+          totalAmount += p;
+          return { seat_no: s, zone_code: z, price: p };
+        });
+
+        const code = 'NN35-' + crypto.randomUUID().slice(0, 6).toUpperCase();
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+        const qrToken = `${code}.${Date.now().toString(36)}`;
+
+        const [created] = await sbInsert(env, 'bookings', [{
+          booking_code: code,
+          showtime_id: showtimeId,
+          buyer_name: body.buyer_name.trim(),
+          buyer_phone: body.buyer_phone.trim(),
+          buyer_email: body.buyer_email.trim(),
+          faculty: body.faculty.trim(),
+          status: 'PENDING_PAYMENT',
+          base_total: baseTotal,
+          discount_total: baseTotal - totalAmount,
+          total_amount: totalAmount,
+          promo_snapshot_json: pInfo.active ? { badge: promo.badge, mode: promo.mode, prices: pInfo.prices } : null,
+          expires_at: expiresAt,
+          ticket_qr_token: qrToken,
+        }]);
+
+        try {
+          await sbInsert(env, 'booking_seats', seatPrices.map((sp) => ({
+            booking_id: created.id,
+            showtime_id: showtimeId,
+            seat_no: sp.seat_no,
+            zone_code: sp.zone_code,
+            price: sp.price,
+          })));
+        } catch (err) {
+          await sbDelete(env, 'bookings', `id=eq.${created.id}`);
+          return jsonRes({ error: 'ที่นั่งบางตำแหน่งถูกจองไปแล้ว กรุณาเลือกใหม่' }, 409, origin);
+        }
+
+        const pp = await getConfig(env, 'promptpay', DEFAULT_PROMPTPAY);
+        return jsonRes({
+          booking: { ...created, seats, promo_snapshot: created.promo_snapshot_json },
+          promptpay: {
+            mode: pp.mode,
+            account_name: pp.account_name,
+            account_display: pp.account_value,
+            payload: pp.mode === 'DYNAMIC' ? buildPromptPayPayload(pp, totalAmount) : '',
+            qr_image_url: pp.mode === 'STATIC_IMAGE' ? pp.qr_image_data_url : '',
+          },
+        }, 201, origin);
+      }
+
+      const slipMatch = path.match(/^\/api\/bookings\/([^/]+)\/slip$/);
+      if (req.method === 'POST' && slipMatch) {
+        const code = decodeURIComponent(slipMatch[1]).toUpperCase();
+        const body = await req.json();
+        const dup = await sbSelect(env, 'bookings', `slip_hash=eq.${encodeURIComponent(body.slip_hash)}&booking_code=neq.${encodeURIComponent(code)}&select=booking_code`);
+        if (dup.length) return jsonRes({ error: `สลิปนี้ถูกใช้กับรายการ ${dup[0].booking_code} แล้ว` }, 409, origin);
+        await sbPatch(env, 'bookings', `booking_code=eq.${encodeURIComponent(code)}`, {
+          status: 'PENDING_REVIEW',
+          slip_hash: body.slip_hash,
+          slip_data_url: body.slip_data_url,
+          amount_detected: body.amount_detected || 0,
+        });
+        return jsonRes({ ok: true }, 200, origin);
+      }
+
+      const statusMatch = path.match(/^\/api\/bookings\/([^/]+)\/status$/);
+      if (req.method === 'GET' && statusMatch) {
+        const code = decodeURIComponent(statusMatch[1]).toUpperCase();
+        const rows = await sbSelect(env, 'bookings', `booking_code=eq.${encodeURIComponent(code)}&limit=1`);
+        if (!rows.length) return jsonRes({ error: 'ไม่พบรหัสการจองนี้' }, 404, origin);
+        const b = rows[0];
+        const sRows = await sbSelect(env, 'booking_seats', `booking_id=eq.${b.id}&select=seat_no&order=seat_no.asc`);
+        b.seats = sRows.map((x) => x.seat_no);
+        const pp = await getConfig(env, 'promptpay', DEFAULT_PROMPTPAY);
+        return jsonRes({
+          booking: b,
+          promptpay: {
+            mode: pp.mode,
+            account_name: pp.account_name,
+            account_display: pp.account_value,
+            payload: pp.mode === 'DYNAMIC' ? buildPromptPayPayload(pp, b.total_amount) : '',
+            qr_image_url: pp.mode === 'STATIC_IMAGE' ? pp.qr_image_data_url : '',
+          },
+        }, 200, origin);
+      }
+
+      if (req.method === 'POST' && path === '/api/admin/login') {
+        const { email, password } = await req.json();
+        const em = String(email || '').trim().toLowerCase();
+        const u = USERS[em];
+        const expected = u ? (env[u.envKey] || u.fallback) : '';
+        if (!u || password !== expected) return jsonRes({ error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' }, 401, origin);
+        const token = await signToken({ email: em, role: u.role, exp: Date.now() + 12 * 3600 * 1000 }, env.JWT_SECRET);
+        return jsonRes({ token, user: { email: em, role: u.role } }, 200, origin);
+      }
+
+      if (req.method === 'PUT' && path === '/api/admin/promo') {
+        const user = await requireAuth(req, env, ['FINANCE']);
+        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+        const body = await req.json();
+        await setConfig(env, 'promo', body);
+        return jsonRes({ promo: body }, 200, origin);
+      }
+
+      if (req.method === 'POST' && path === '/api/admin/promo/disable') {
+        const user = await requireAuth(req, env, ['FINANCE']);
+        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+        const p = await getConfig(env, 'promo', DEFAULT_PROMO);
+        p.enabled = false;
+        await setConfig(env, 'promo', p);
+        return jsonRes({ promo: p }, 200, origin);
+      }
+
+      if (req.method === 'PUT' && path === '/api/admin/showtimes') {
+        const user = await requireAuth(req, env, ['FINANCE']);
+        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+        const { showtimes } = await req.json();
+        for (let i = 0; i < (showtimes || []).length; i++) {
+          const s = showtimes[i];
+          await sbPatch(env, 'showtimes', `id=eq.${encodeURIComponent(s.id)}`, {
+            date_label: s.date_label, round_label: s.round_label, time_label: s.time_label, sort_order: i + 1,
+          });
+        }
+        return jsonRes({ showtimes }, 200, origin);
+      }
+
+      if (req.method === 'PUT' && path === '/api/admin/promptpay') {
+        const user = await requireAuth(req, env, ['FINANCE']);
+        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+        const body = await req.json();
+        await setConfig(env, 'promptpay', body);
+        return jsonRes({ promptpay: body }, 200, origin);
+      }
+
+      if (req.method === 'GET' && path === '/api/admin/orders') {
+        const user = await requireAuth(req, env, ['FINANCE']);
+        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+        const status = url.searchParams.get('status') || 'ALL';
+        const q = status === 'ALL' ? 'order=created_at.desc' : `status=eq.${encodeURIComponent(status)}&order=created_at.desc`;
+        const rows = await sbSelect(env, 'bookings', q);
+        for (const b of rows) {
+          const sRows = await sbSelect(env, 'booking_seats', `booking_id=eq.${b.id}&select=seat_no&order=seat_no.asc`);
+          b.seats = sRows.map((x) => x.seat_no);
+        }
+        return jsonRes({ orders: rows }, 200, origin);
+      }
+
+      const decideMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/(approve|reject)$/);
+      if (req.method === 'POST' && decideMatch) {
+        const user = await requireAuth(req, env, ['FINANCE']);
+        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+        const [, id, action] = decideMatch;
+        const nextStatus = action === 'approve' ? 'PAID' : 'REJECTED';
+        await sbPatch(env, 'bookings', `id=eq.${encodeURIComponent(id)}`, { status: nextStatus });
+        if (action === 'reject') {
+          await sbDelete(env, 'booking_seats', `booking_id=eq.${encodeURIComponent(id)}`);
+        } else {
+          // อนุมัติแล้วส่งอีเมลตั๋วยืนยันผ่าน Google Apps Script
+          const rows = await sbSelect(env, 'bookings', `id=eq.${encodeURIComponent(id)}&limit=1`);
+          if (rows.length) {
+            const b = rows[0];
+            const sRows = await sbSelect(env, 'booking_seats', `booking_id=eq.${b.id}&select=seat_no&order=seat_no.asc`);
+            b.seats = sRows.map((x) => x.seat_no);
+            const stRows = await sbSelect(env, 'showtimes', `id=eq.${encodeURIComponent(b.showtime_id)}&limit=1`);
+            const mailRes = await sendTicketEmailViaGas(env, b, stRows[0]);
+            if (mailRes.sent) {
+              await sbPatch(env, 'bookings', `id=eq.${encodeURIComponent(id)}`, { email_sent_at: new Date().toISOString() });
+            }
+          }
+        }
+        return jsonRes({ ok: true }, 200, origin);
+      }
+
+      if (req.method === 'GET' && path === '/api/admin/blocks') {
+        const user = await requireAuth(req, env, ['FINANCE']);
+        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+        const sid = url.searchParams.get('showtime_id') || 'SHOW1';
+        const rows = await sbSelect(env, 'bookings', `showtime_id=eq.${encodeURIComponent(sid)}&block_type=not.is.null&status=eq.PAID`);
+        for (const b of rows) {
+          const sRows = await sbSelect(env, 'booking_seats', `booking_id=eq.${b.id}&select=seat_no&order=seat_no.asc`);
+          b.seats = sRows.map((x) => x.seat_no);
+        }
+        return jsonRes({ blocks: rows }, 200, origin);
+      }
+
+      if (req.method === 'POST' && path === '/api/admin/blocks') {
+        const user = await requireAuth(req, env, ['FINANCE']);
+        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+        const { showtime_id, seats, block_type, label } = await req.json();
+        const code = `NN35-${block_type[0]}${crypto.randomUUID().slice(0, 5).toUpperCase()}`;
+        const promo = await getConfig(env, 'promo', DEFAULT_PROMO);
+        const pInfo = computePromo(promo, Date.now());
+        const total = block_type === 'VIP' ? 0 : (seats || []).reduce((a, s) => a + (pInfo.active ? pInfo.prices[getZoneBySeat(s)] : ZONES[getZoneBySeat(s)].base_price), 0);
+        const [created] = await sbInsert(env, 'bookings', [{
+          booking_code: code, showtime_id, buyer_name: label || block_type,
+          block_type, block_label: label || block_type, status: 'PAID',
+          total_amount: total, ticket_qr_token: code,
+        }]);
+        if ((seats || []).length) {
+          await sbInsert(env, 'booking_seats', seats.map((s) => ({
+            booking_id: created.id, showtime_id, seat_no: s, zone_code: getZoneBySeat(s), price: 0,
+          })));
+        }
+        return jsonRes({ ok: true, booking_code: code }, 201, origin);
+      }
+
+      if (req.method === 'POST' && path === '/api/admin/blocks/release') {
+        const user = await requireAuth(req, env, ['FINANCE']);
+        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+        const { booking_id } = await req.json();
+        await sbPatch(env, 'bookings', `id=eq.${encodeURIComponent(booking_id)}`, { status: 'RELEASED' });
+        await sbDelete(env, 'booking_seats', `booking_id=eq.${encodeURIComponent(booking_id)}`);
+        return jsonRes({ ok: true }, 200, origin);
+      }
+
+      if (req.method === 'GET' && path === '/api/staff/stats') {
+        const user = await requireAuth(req, env, ['FINANCE', 'STAFF']);
+        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+        const sid = url.searchParams.get('showtime_id') || 'SHOW1';
+        const rows = await sbSelect(env, 'bookings', `showtime_id=eq.${encodeURIComponent(sid)}&status=eq.PAID&select=checked_in_at`);
+        const total = rows.length;
+        const ci = rows.filter((r) => r.checked_in_at).length;
+        return jsonRes({ total_paid: total, checked_in: ci, remaining: Math.max(0, total - ci) }, 200, origin);
+      }
+
+      if (req.method === 'POST' && path === '/api/staff/checkin') {
+        const user = await requireAuth(req, env, ['FINANCE', 'STAFF']);
+        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+        const { qr_token, booking_code } = await req.json();
+        const code = (booking_code || String(qr_token || '').split('.')[0] || '').trim().toUpperCase();
+        const rows = await sbSelect(env, 'bookings', `booking_code=eq.${encodeURIComponent(code)}&limit=1`);
+        if (!rows.length) return jsonRes({ ok: false, message: `ไม่พบรหัส ${code}` }, 200, origin);
+        const b = rows[0];
+        if (b.status !== 'PAID') return jsonRes({ ok: false, message: `สถานะยังไม่ชำระเงิน (${b.status})` }, 200, origin);
+        if (b.checked_in_at) return jsonRes({ ok: false, status: 'ALREADY_USED', message: `ตั๋วถูกสแกนแล้วโดย ${b.checked_in_by}` }, 200, origin);
+        await sbPatch(env, 'bookings', `id=eq.${b.id}`, { checked_in_at: new Date().toISOString(), checked_in_by: user.email });
+        return jsonRes({ ok: true, message: `${b.buyer_name || b.booking_code} • เช็กอินสำเร็จ` }, 200, origin);
+      }
+
+      return jsonRes({ error: 'Not Found' }, 404, origin);
+    } catch (err) {
+      return jsonRes({ error: err.message || 'Server error' }, 500, origin);
+    }
+  },
+};
