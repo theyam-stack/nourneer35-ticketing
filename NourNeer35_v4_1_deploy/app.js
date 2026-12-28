@@ -11,7 +11,7 @@ const IS_SANDBOX = !API_BASE;
 
 // ผัง 9 แถว 300 ที่นั่ง (ปิด Row 9 = 36 ที่นั่ง; เปิดขายจริง 264 ที่นั่ง/รอบ)
 const ZONES = {
-  SUITE: { code: 'SUITE', name: 'Zone Suite', desc: 'แถวหน้าสุด ใกล้ชิดเวทีเต็มอรรถรส', base_price: 199, seat_count: 78, rows: 'R1–R4', badge: 'BEST VIEW' },
+  SUITE: { code: 'SUITE', name: 'Zone Suite', desc: 'ตำแหน่งที่ดีที่สุด ใกล้ชิดเวทีเต็มอรรถรส', base_price: 199, seat_count: 78, rows: 'R1–R4', badge: 'BEST VIEW' },
   KING:  { code: 'KING',  name: 'Zone King',  desc: 'กึ่งกลางโรงละคร มุมมองสมดุลเยี่ยม', base_price: 179, seat_count: 84, rows: 'R5–R8', badge: 'BALANCED' },
   QUEEN: { code: 'QUEEN', name: 'Zone Queen', desc: 'โซนมาตรฐานคุ้มค่า เห็นครบทั้งเวที', base_price: 159, seat_count: 102, rows: 'R1–R8', badge: 'VALUE' },
 };
@@ -926,7 +926,7 @@ function openPaymentModal(booking, ppInfo) {
 async function handleSlipSubmit() {
   if (!state.activeBooking) return;
   const file = $('slipFileInput').files?.[0];
-  if (!file) return alert('กรุณาเลือกไฟล์รูปสลิปก่อนครับ');
+  if (!file) return alert('กรุณาเลือกไฟล์รูปสลิป');
   const statusEl = $('slipCheckStatus');
   statusEl.textContent = 'กำลังอ่าน QR บนสลิปและตรวจสอบความปลอดภัย...';
 
@@ -1431,7 +1431,7 @@ async function startScanner() {
     };
     loop();
   } catch (_) {
-    alert('ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตสิทธิ์กล้องหรือใช้ช่องกรอกรหัสด้านข้างครับ');
+    alert('ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตสิทธิ์กล้องหรือใช้ช่องกรอกรหัสด้านข้าง');
   }
 }
 
