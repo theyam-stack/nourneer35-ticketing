@@ -927,25 +927,28 @@ async function handleSlipSubmit() {
   if (!state.activeBooking) return;
   const file = $('slipFileInput').files?.[0];
   if (!file) return alert('กรุณาเลือกไฟล์รูปสลิป');
-  const statusEl = $('slipCheckStatus');
-  statusEl.textContent = 'กำลังอ่าน QR บนสลิปและตรวจสอบความปลอดภัย...';
+  if (file.size > 4 * 1024 * 1024) return alert('ไฟล์สลิปต้องไม่เกิน 4 MB');
 
-  const dataUrl = await new Promise((resolve) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result);
-    r.readAsDataURL(file);
-  });
+  const statusEl = $('slipCheckStatus');
+  statusEl.textContent = 'กำลังอัปโหลดสลิปและตรวจสอบความปลอดภัย...';
+
   const buf = await file.arrayBuffer();
   const digest = await crypto.subtle.digest('SHA-256', buf);
   const slipHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  const bookingCode = state.activeBooking.booking.booking_code;
 
   try {
     if (IS_SANDBOX) {
+      const dataUrl = await new Promise((resolve) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.readAsDataURL(file);
+      });
       const store = loadSandboxStore();
-      if (store.bookings.some((b) => b.slip_hash === slipHash && b.booking_code !== state.activeBooking.booking.booking_code)) {
+      if (store.bookings.some((b) => b.slip_hash === slipHash && b.booking_code !== bookingCode)) {
         throw new Error('ตรวจพบสลิปซ้ำกับรายการก่อนหน้า');
       }
-      const idx = store.bookings.findIndex((b) => b.booking_code === state.activeBooking.booking.booking_code);
+      const idx = store.bookings.findIndex((b) => b.booking_code === bookingCode);
       if (idx >= 0) {
         store.bookings[idx].status = 'PENDING_REVIEW';
         store.bookings[idx].slip_hash = slipHash;
@@ -955,18 +958,28 @@ async function handleSlipSubmit() {
       }
       statusEl.textContent = 'ส่งสลิปสำเร็จ! รอฝ่ายการเงินอนุมัติในหน้าแอดมิน (โหมด Sandbox)';
       $('payStatusText').textContent = 'สถานะ: รอฝ่ายการเงินตรวจสอบสลิป';
-    } else {
-      await apiFetch(`/api/bookings/${encodeURIComponent(state.activeBooking.booking.booking_code)}/slip`, {
-        method: 'POST',
-        body: JSON.stringify({
-          slip_hash: slipHash,
-          slip_data_url: dataUrl,
-          amount_detected: state.activeBooking.booking.total_amount,
-        }),
-      });
-      statusEl.textContent = 'ส่งสลิปสำเร็จ! ระบบได้รับหลักฐานแล้ว รอฝ่ายการเงินยืนยัน';
-      $('payStatusText').textContent = 'สถานะ: รอฝ่ายการเงินตรวจสอบสลิป';
+      return;
     }
+
+    const form = new FormData();
+    form.append('file', file, file.name || 'slip.jpg');
+    form.append('slip_hash', slipHash);
+    form.append('amount_detected', String(state.activeBooking.booking.total_amount || 0));
+
+    const headers = {};
+    if (state.adminToken) headers['Authorization'] = `Bearer ${state.adminToken}`;
+
+    const res = await fetch(`${API_BASE}/api/bookings/${encodeURIComponent(bookingCode)}/slip`, {
+      method: 'POST',
+      headers,
+      body: form,
+      cache: 'no-store',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+    statusEl.textContent = 'ส่งสลิปสำเร็จ! ระบบได้รับหลักฐานแล้ว รอฝ่ายการเงินยืนยัน';
+    $('payStatusText').textContent = 'สถานะ: รอฝ่ายการเงินตรวจสอบสลิป';
   } catch (err) {
     statusEl.textContent = `ไม่ผ่าน: ${err.message}`;
   }
@@ -1289,6 +1302,30 @@ async function savePromptPayConfig() {
   }
 }
 
+function openSlipPreview(order) {
+  const slipSrc = order.slip_url || order.slip_data_url || '';
+  if (!slipSrc) {
+    alert(`รายการ ${order.booking_code} ยังไม่มีไฟล์สลิปในระบบ`);
+    return;
+  }
+  const win = window.open('', '_blank', 'width=540,height=760');
+  if (!win) return;
+  const code = esc(order.booking_code || '');
+  const amount = esc(String(order.amount_detected ?? order.total_amount ?? '-'));
+  const safeSrc = String(slipSrc).replace(/"/g, '&quot;');
+  win.document.write(`
+    <!doctype html>
+    <html lang="th">
+      <head><meta charset="utf-8"><title>สลิป ${code}</title></head>
+      <body style="margin:0;padding:16px;font-family:sans-serif;background:#141414;color:#fff;text-align:center;">
+        <p style="margin:0 0 12px;">รหัส ${code} • ยอดตรวจพบ: ${amount} บาท</p>
+        <img src="${safeSrc}" alt="สลิป ${code}" style="max-width:100%;height:auto;border-radius:10px;" />
+      </body>
+    </html>
+  `);
+  win.document.close();
+}
+
 // ===== Admin Orders & VIP Blocks =====
 async function loadAdminOrders() {
   const filter = $('orderFilterStatus').value;
@@ -1298,7 +1335,13 @@ async function loadAdminOrders() {
     const { data } = await apiFetch(`/api/admin/orders?status=${encodeURIComponent(filter)}`);
     state.adminOrders = data.orders || [];
   }
-  $('adminOrdersTbody').innerHTML = state.adminOrders.map((o) => `
+  $('adminOrdersTbody').innerHTML = state.adminOrders.map((o) => {
+    const hasSlip = Boolean(o.slip_url || o.slip_data_url);
+    const slipBtn = hasSlip
+      ? `<button type="button" data-view-slip="${esc(o.booking_code)}" class="rounded bg-amber-600 px-2 py-1 text-white">ดูสลิป</button>`
+      : `<span class="text-xs text-stone-400">ไม่มีสลิป</span>`;
+
+    return `
     <tr>
       <td class="p-3 font-bold">${esc(o.booking_code)}</td>
       <td class="p-3">${esc(o.buyer_name || o.block_label || '-')}<br/><span class="text-stone-400">${esc(o.buyer_email || '')}</span></td>
@@ -1307,11 +1350,16 @@ async function loadAdminOrders() {
       <td class="p-3 font-semibold">${fmtBaht(o.total_amount)}</td>
       <td class="p-3">${esc(o.status)}</td>
       <td class="p-3 space-x-1 whitespace-nowrap">
-        ${o.status === 'PENDING_REVIEW' ? `<button type="button" data-approve="${esc(o.id)}" class="rounded bg-emerald-600 px-2 py-1 text-white">อนุมัติ</button><button type="button" data-reject="${esc(o.id)}" class="rounded bg-red-600 px-2 py-1 text-white">ปฏิเสธ</button>` : ''}
-        ${o.status === 'PAID' ? `<button type="button" data-view-ticket="${esc(o.booking_code)}" class="rounded bg-crimson px-2 py-1 text-goldBright">ดูตั๋ว</button>` : ''}
+        ${o.status === 'PENDING_REVIEW' ? `${slipBtn}<button type="button" data-approve="${esc(o.id)}" class="rounded bg-emerald-600 px-2 py-1 text-white">อนุมัติ</button><button type="button" data-reject="${esc(o.id)}" class="rounded bg-red-600 px-2 py-1 text-white">ปฏิเสธ</button>` : ''}
+        ${o.status === 'PAID' ? `${hasSlip ? slipBtn : ''}<button type="button" data-view-ticket="${esc(o.booking_code)}" class="rounded bg-crimson px-2 py-1 text-goldBright">ดูตั๋ว</button>` : ''}
       </td>
-    </tr>`).join('') || '<tr><td colspan="7" class="p-5 text-center text-stone-400">ไม่มีรายการ</td></tr>';
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" class="p-5 text-center text-stone-400">ไม่มีรายการ</td></tr>';
 
+  $('adminOrdersTbody').querySelectorAll('[data-view-slip]').forEach((b) => b.addEventListener('click', () => {
+    const found = state.adminOrders.find((x) => x.booking_code === b.dataset.viewSlip);
+    if (found) openSlipPreview(found);
+  }));
   $('adminOrdersTbody').querySelectorAll('[data-approve]').forEach((b) => b.addEventListener('click', () => decideOrder(b.dataset.approve, 'approve')));
   $('adminOrdersTbody').querySelectorAll('[data-reject]').forEach((b) => b.addEventListener('click', () => decideOrder(b.dataset.reject, 'reject')));
   $('adminOrdersTbody').querySelectorAll('[data-view-ticket]').forEach((b) => b.addEventListener('click', () => {
