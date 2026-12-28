@@ -176,6 +176,40 @@ function computePromo(promo, nowMs) {
   }
   return { active: true, prices };
 }
+async function uploadSlipToBucket(env, objectPath, bytes, contentType) {
+  const baseUrl = getSupabaseBaseUrl(env);
+  const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
+  const res = await fetch(`${baseUrl}/storage/v1/object/payment-slips/${encodedPath}`, {
+    method: 'POST',
+    headers: {
+      apikey: String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
+      Authorization: `Bearer ${String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim()}`,
+      'Content-Type': contentType || 'application/octet-stream',
+      'x-upsert': 'true',
+    },
+    body: bytes,
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Upload slip failed (HTTP ${res.status}): ${errText}`);
+  }
+}
+
+async function createSlipSignedUrl(env, objectPath, expiresIn = 3600) {
+  if (!objectPath) return '';
+  const baseUrl = getSupabaseBaseUrl(env);
+  const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
+  const res = await fetch(`${baseUrl}/storage/v1/object/sign/payment-slips/${encodedPath}`, {
+    method: 'POST',
+    headers: sbHeaders(env),
+    body: JSON.stringify({ expiresIn }),
+  });
+  if (!res.ok) return '';
+  const data = await res.json().catch(() => ({}));
+  const signedPath = data.signedURL || data.signedUrl || '';
+  if (!signedPath) return '';
+  return signedPath.startsWith('http') ? signedPath : `${baseUrl}/storage/v1${signedPath}`;
+}
 
 function crc16(str) {
   let crc = 0xFFFF;
@@ -382,19 +416,56 @@ export default {
         }, 201, origin);
       }
 
-      const slipMatch = path.match(/^\/api\/bookings\/([^/]+)\/slip$/);
+const slipMatch = path.match(/^\/api\/bookings\/([^/]+)\/slip$/);
       if (req.method === 'POST' && slipMatch) {
         const code = decodeURIComponent(slipMatch[1]).toUpperCase();
-        const body = await req.json();
-        const dup = await sbSelect(env, 'bookings', `slip_hash=eq.${encodeURIComponent(body.slip_hash)}&booking_code=neq.${encodeURIComponent(code)}&select=booking_code`);
-        if (dup.length) return jsonRes({ error: `สลิปนี้ถูกใช้กับรายการ ${dup[0].booking_code} แล้ว` }, 409, origin);
-        await sbPatch(env, 'bookings', `booking_code=eq.${encodeURIComponent(code)}`, {
+        const ct = req.headers.get('Content-Type') || '';
+        let slipHash = '';
+        let amountDetected = 0;
+        let slipPath = '';
+        let slipDataUrl = null;
+
+        if (ct.includes('multipart/form-data')) {
+          const form = await req.formData();
+          const file = form.get('file');
+          slipHash = String(form.get('slip_hash') || '').trim();
+          amountDetected = Number(form.get('amount_detected') || 0);
+          if (!file || typeof file.arrayBuffer !== 'function') {
+            return jsonRes({ error: 'ไม่พบไฟล์รูปสลิป' }, 400, origin);
+          }
+          if (file.size > 4 * 1024 * 1024) {
+            return jsonRes({ error: 'ไฟล์สลิปต้องไม่เกิน 4 MB' }, 400, origin);
+          }
+          const ext = (file.name && file.name.includes('.') ? file.name.split('.').pop() : 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+          slipPath = `${code}/${Date.now()}-${crypto.randomUUID().slice(0, 6)}.${ext}`;
+          const bytes = await file.arrayBuffer();
+          await uploadSlipToBucket(env, slipPath, bytes, file.type || 'image/jpeg');
+        } else {
+          const body = await req.json();
+          slipHash = String(body.slip_hash || '').trim();
+          amountDetected = Number(body.amount_detected || 0);
+          slipDataUrl = body.slip_data_url || null;
+        }
+
+        if (slipHash) {
+          const dup = await sbSelect(env, 'bookings', `slip_hash=eq.${encodeURIComponent(slipHash)}&booking_code=neq.${encodeURIComponent(code)}&select=booking_code`);
+          if (dup.length) return jsonRes({ error: `สลิปนี้ถูกใช้กับรายการ ${dup[0].booking_code} แล้ว` }, 409, origin);
+        }
+
+        const patchPayload = {
           status: 'PENDING_REVIEW',
-          slip_hash: body.slip_hash,
-          slip_data_url: body.slip_data_url,
-          amount_detected: body.amount_detected || 0,
-        });
-        return jsonRes({ ok: true }, 200, origin);
+          slip_hash: slipHash,
+          amount_detected: amountDetected,
+        };
+        if (slipPath) {
+          patchPayload.slip_path = slipPath;
+          patchPayload.slip_data_url = null;
+        } else if (slipDataUrl) {
+          patchPayload.slip_data_url = slipDataUrl;
+        }
+
+        await sbPatch(env, 'bookings', `booking_code=eq.${encodeURIComponent(code)}`, patchPayload);
+        return jsonRes({ ok: true, slip_path: slipPath || null }, 200, origin);
       }
 
       const statusMatch = path.match(/^\/api\/bookings\/([^/]+)\/status$/);
@@ -475,6 +546,7 @@ export default {
         for (const b of rows) {
           const sRows = await sbSelect(env, 'booking_seats', `booking_id=eq.${b.id}&select=seat_no&order=seat_no.asc`);
           b.seats = sRows.map((x) => x.seat_no);
+          b.slip_url = b.slip_path ? await createSlipSignedUrl(env, b.slip_path, 3600) : (b.slip_data_url || '');
         }
         return jsonRes({ orders: rows }, 200, origin);
       }
