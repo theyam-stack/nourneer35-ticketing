@@ -1022,23 +1022,54 @@ async function openTicketCard(booking) {
   ctx.fillText(`ที่นั่ง: ${(booking.seats || []).join(', ')}`, 90, 536);
   ctx.fillText(`ยอดชำระ: ${fmtBaht(booking.total_amount)}`, 90, 584);
 
-  const qrUrl = await QRCode.toDataURL(booking.ticket_qr_token || booking.booking_code, { width: 380, margin: 1 });
-  const qrImg = await new Promise((res) => {
+  const qrPayload = String(booking.ticket_qr_token || booking.booking_code || '');
+  let qrUrl = '';
+
+  if (typeof QRCode !== 'undefined' && typeof QRCode.toDataURL === 'function') {
+    qrUrl = await QRCode.toDataURL(qrPayload, { width: 380, margin: 1 });
+  } else {
+    // Fallback ใช้บริการสร้าง QR แบบรูปภาพ ถ้าไลบรารี QRCode ในหน้าเว็บยังไม่ถูกโหลด
+    qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=380x380&margin=4&data=${encodeURIComponent(qrPayload)}`;
+  }
+
+  const qrImg = await new Promise((resolve) => {
     const im = new Image();
-    im.onload = () => res(im);
+    im.crossOrigin = 'anonymous';
+    im.onload = () => resolve(im);
+    im.onerror = () => resolve(null);
     im.src = qrUrl;
   });
-  ctx.drawImage(qrImg, (cv.width - 360) / 2, 630, 360, 360);
+
+  if (qrImg) {
+    ctx.drawImage(qrImg, (cv.width - 360) / 2, 630, 360, 360);
+  } else {
+    // กัน canvas ติด tainted/พังถ้าโหลดรูป QR ไม่สำเร็จ
+    ctx.strokeStyle = '#6B0F1A';
+    ctx.lineWidth = 3;
+    ctx.strokeRect((cv.width - 360) / 2, 630, 360, 360);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#6B0F1A';
+    ctx.font = '600 20px "Noto Sans Thai", sans-serif';
+    ctx.fillText('QR Code unavailable', cv.width / 2, 800);
+    ctx.fillText(qrPayload, cv.width / 2, 835);
+  }
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#6B0F1A';
   ctx.font = '600 18px "Noto Sans Thai", sans-serif';
   ctx.fillText('ห้องประชุมชั้น 4 อาคาร 50 ปี วิศวะรวมใจ คณะวิศวกรรมศาสตร์ มข.', cv.width / 2, 1042);
 
-  const png = cv.toDataURL('image/png');
-  $('ticketPreviewImg').src = png;
-  $('downloadTicketLink').href = png;
-  $('downloadTicketLink').download = `${booking.booking_code}-ETicket.png`;
+  try {
+    const png = cv.toDataURL('image/png');
+    $('ticketPreviewImg').src = png;
+    $('downloadTicketLink').href = png;
+    $('downloadTicketLink').download = `${booking.booking_code}-ETicket.png`;
+  } catch {
+    // ถ้า fallback QR ทำให้ canvas ติด CORS ให้ยังเปิดดู QR ในโมเดลได้
+    $('ticketPreviewImg').src = qrUrl;
+    $('downloadTicketLink').removeAttribute('download');
+    $('downloadTicketLink').href = qrUrl;
+  }
   $('ticketModal').classList.remove('hidden');
 }
 
