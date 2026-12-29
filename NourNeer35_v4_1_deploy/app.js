@@ -1099,9 +1099,9 @@ function openAdminDashboard() {
   document.querySelectorAll('[data-finance-only]').forEach((el) => el.classList.toggle('hidden', !isFinance));
   $('adminDashboard').classList.remove('hidden');
   switchAdminTab(isFinance ? 'promo' : 'scanner');
-  loadAdminStats();
+  Stats();
   if (isFinance) {
-    loadAdminOrders();
+    Orders();
     loadAdminBlocks();
     populatePromoForm();
     populateShowtimeEditor();
@@ -1340,6 +1340,11 @@ async function loadAdminOrders() {
     const slipBtn = hasSlip
       ? `<button type="button" data-view-slip="${esc(o.booking_code)}" class="rounded bg-amber-600 px-2 py-1 text-white">ดูสลิป</button>`
       : `<span class="text-xs text-stone-400">ไม่มีสลิป</span>`;
+    const statusUpper = String(o.status || '').toUpperCase();
+    const canDelete = ['PENDING_PAYMENT', 'REJECTED', 'CANCELLED', 'EXPIRED'].includes(statusUpper);
+    const deleteBtn = canDelete
+      ? `<button type="button" data-delete-order="${esc(o.id)}" class="rounded border border-red-300 bg-red-50 px-2 py-1 text-red-700 hover:bg-red-100">ลบ</button>`
+      : '';
 
     return `
     <tr>
@@ -1352,6 +1357,7 @@ async function loadAdminOrders() {
       <td class="p-3 space-x-1 whitespace-nowrap">
         ${o.status === 'PENDING_REVIEW' ? `${slipBtn}<button type="button" data-approve="${esc(o.id)}" class="rounded bg-emerald-600 px-2 py-1 text-white">อนุมัติ</button><button type="button" data-reject="${esc(o.id)}" class="rounded bg-red-600 px-2 py-1 text-white">ปฏิเสธ</button>` : ''}
         ${o.status === 'PAID' ? `${hasSlip ? slipBtn : ''}<button type="button" data-view-ticket="${esc(o.booking_code)}" class="rounded bg-crimson px-2 py-1 text-goldBright">ดูตั๋ว</button>` : ''}
+        ${deleteBtn}
       </td>
     </tr>`;
   }).join('') || '<tr><td colspan="7" class="p-5 text-center text-stone-400">ไม่มีรายการ</td></tr>';
@@ -1362,6 +1368,7 @@ async function loadAdminOrders() {
   }));
   $('adminOrdersTbody').querySelectorAll('[data-approve]').forEach((b) => b.addEventListener('click', () => decideOrder(b.dataset.approve, 'approve')));
   $('adminOrdersTbody').querySelectorAll('[data-reject]').forEach((b) => b.addEventListener('click', () => decideOrder(b.dataset.reject, 'reject')));
+  $('adminOrdersTbody').querySelectorAll('[data-delete-order]').forEach((b) => b.addEventListener('click', () => deleteOrder(b.dataset.deleteOrder)));
   $('adminOrdersTbody').querySelectorAll('[data-view-ticket]').forEach((b) => b.addEventListener('click', () => {
     const found = state.adminOrders.find((x) => x.booking_code === b.dataset.viewTicket);
     if (found) openTicketCard(found);
