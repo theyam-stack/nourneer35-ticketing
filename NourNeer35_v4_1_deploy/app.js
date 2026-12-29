@@ -1375,28 +1375,45 @@ async function loadAdminOrders() {
   }));
 }
 
-async function decideOrder(id, action) {
-  if (IS_SANDBOX) {
-    const store = loadSandboxStore();
-    const item = store.bookings.find((x) => x.id === id);
-    if (item) {
-      item.status = action === 'approve' ? 'PAID' : 'REJECTED';
-      saveSandboxPatch({ bookings: store.bookings });
-    }
-  } else {
-    await apiFetch(`/api/admin/orders/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
-  }
-  loadAdminOrders();
-  fetchSeatMap(state.selectedShowtimeId);
-  loadAdminStats();
-}
+async function deleteOrder(id, bookingCode = '') {
+  const order = state.adminOrders.find((x) =>
+    (id && String(x.id) === String(id)) || (bookingCode && String(x.booking_code) === String(bookingCode))
+  );
+  const targetKey = order?.id || id || bookingCode;
+  if (!targetKey) return alert('ไม่พบรหัสรายการสำหรับลบ');
 
-function populateBlockShowtimeSelect() {
-  const sel = $('blockShowtimeSelect');
-  if (!sel) return;
-  const cur = sel.value || state.selectedShowtimeId;
-  sel.innerHTML = state.showtimes.map((s) => `<option value="${esc(s.id)}">${esc(s.round_label)} — ${esc(s.date_label)} (${esc(s.time_label)})</option>`).join('');
-  sel.value = cur;
+  const label = order ? `${order.booking_code} (${order.status})` : targetKey;
+  if (!confirm(`ยืนยันลบรายการ ${label} ออกจากระบบใช่ไหม? ระบบจะคืนที่นั่งและลบไฟล์สลิปที่เกี่ยวข้องด้วย`)) {
+    return;
+  }
+
+  try {
+    if (IS_SANDBOX) {
+      const store = loadSandboxStore();
+      store.bookings = store.bookings.filter((x) =>
+        order?.id ? String(x.id) !== String(order.id) : String(x.booking_code) !== String(bookingCode)
+      );
+      saveSandboxPatch({ bookings: store.bookings });
+    } else {
+      const headers = {};
+      if (state.adminToken) headers.Authorization = `Bearer ${state.adminToken}`;
+      const res = await fetch(`${API_BASE}/api/admin/orders/${encodeURIComponent(targetKey)}`, {
+        method: 'DELETE',
+        headers,
+        cache: 'no-store',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    }
+
+    await Promise.all([
+      loadAdminOrders(),
+      typeof fetchSeatMap === 'function' ? fetchSeatMap(state.selectedShowtimeId) : Promise.resolve(),
+      typeof loadAdminStats === 'function' ? loadAdminStats() : Promise.resolve(),
+    ]);
+  } catch (err) {
+    alert(`ลบรายการไม่สำเร็จ: ${err.message}`);
+  }
 }
 
 async function loadAdminBlocks() {
