@@ -576,6 +576,38 @@ const slipMatch = path.match(/^\/api\/bookings\/([^/]+)\/slip$/);
         return jsonRes({ ok: true }, 200, origin);
       }
 
+      const delOrderMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/delete$/) || path.match(/^\/api\/admin\/orders\/([^/]+)$/);
+      if (req.method === 'DELETE' && delOrderMatch) {
+        const user = await requireAuth(req, env, ['FINANCE']);
+        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+
+        const orderId = decodeURIComponent(delOrderMatch[1]);
+        const rows = await sbSelect(env, 'bookings', `id=eq.${encodeURIComponent(orderId)}&select=id,booking_code,status,slip_path`);
+        if (!rows.length) return jsonRes({ error: 'ไม่พบรายการจอง' }, 404, origin);
+
+        const order = rows[0];
+        if (order.status === 'PAID') {
+          return jsonRes({ error: 'ไม่สามารถลบรายการที่ชำระเงินสำเร็จ (PAID) ได้' }, 400, origin);
+        }
+
+        if (order.slip_path) {
+          const baseUrl = getSupabaseBaseUrl(env);
+          const encodedPath = order.slip_path.split('/').map(encodeURIComponent).join('/');
+          await fetch(`${baseUrl}/storage/v1/object/payment-slips/${encodedPath}`, {
+            method: 'DELETE',
+            headers: {
+              apikey: String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
+              Authorization: `Bearer ${String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim()}`,
+            },
+          }).catch(() => {});
+        }
+
+        await sbDelete(env, 'booking_seats', `booking_id=eq.${encodeURIComponent(order.id)}`);
+        await sbDelete(env, 'bookings', `id=eq.${encodeURIComponent(order.id)}`);
+
+        return jsonRes({ ok: true, deleted_id: order.id, booking_code: order.booking_code }, 200, origin);
+      }
+      
       if (req.method === 'GET' && path === '/api/admin/blocks') {
         const user = await requireAuth(req, env, ['FINANCE']);
         if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
