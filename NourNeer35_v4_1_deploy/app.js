@@ -967,7 +967,7 @@ async function handleSlipSubmit() {
     form.append('amount_detected', String(state.activeBooking.booking.total_amount || 0));
 
     const headers = {};
-    if (state.adminToken) headers['Authorization'] = `Bearer ${state.adminToken}`;
+    if (state.adminToken) headers.Authorization = `Bearer ${state.adminToken}`;
 
     const res = await fetch(`${API_BASE}/api/bookings/${encodeURIComponent(bookingCode)}/slip`, {
       method: 'POST',
@@ -975,7 +975,16 @@ async function handleSlipSubmit() {
       body: form,
       cache: 'no-store',
     });
-    const data = await res.json().catch(() => ({}));
+
+    const rawText = await res.text();
+    let data = {};
+    if (rawText) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(rawText.slice(0, 140) || `HTTP ${res.status}`);
+      }
+    }
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
     statusEl.textContent = 'ส่งสลิปสำเร็จ! ระบบได้รับหลักฐานแล้ว รอฝ่ายการเงินยืนยัน';
