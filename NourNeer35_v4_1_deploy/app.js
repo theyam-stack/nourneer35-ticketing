@@ -1133,20 +1133,29 @@ async function handleAdminLogin(e) {
   }
 }
 
-function openAdminDashboard() {
+async function openAdminDashboard() {
   const isFinance = state.adminUser?.role === 'FINANCE';
   $('adminUserBadge').textContent = `${state.adminUser?.email} (${state.adminUser?.role})`;
   document.querySelectorAll('[data-finance-only]').forEach((el) => el.classList.toggle('hidden', !isFinance));
   $('adminDashboard').classList.remove('hidden');
-  switchAdminTab(isFinance ? 'promo' : 'scanner');
-  Stats();
+
   if (isFinance) {
-    Orders();
-    loadAdminBlocks();
     populatePromoForm();
     populateShowtimeEditor();
     populatePromptPayForm();
   }
+
+  switchAdminTab(isFinance ? 'promo' : 'scanner');
+
+  const tasks = [
+    typeof Stats === 'function' ? Stats() : Promise.resolve(),
+  ];
+  if (isFinance) {
+    if (typeof Orders === 'function') tasks.push(Orders());
+    if (typeof loadAdminBlocks === 'function') tasks.push(loadAdminBlocks());
+  }
+  await Promise.allSettled(tasks);
+  if (typeof renderAdminOrders === 'function') renderAdminOrders();
 }
 
 function switchAdminTab(tab) {
@@ -1155,6 +1164,14 @@ function switchAdminTab(tab) {
   const active = $(`tab-${tab}`);
   if (active) active.classList.remove('hidden');
   if (tab !== 'scanner') stopScanner();
+
+  if (tab === 'orders' || tab === 'slips' || tab === 'promo') {
+    if (state.adminUser?.role === 'FINANCE' && typeof Orders === 'function') {
+      Promise.resolve(Orders()).then(() => {
+        if (typeof renderAdminOrders === 'function') renderAdminOrders();
+      });
+    }
+  }
 }
 
 // ===== Admin Promo Controls =====
