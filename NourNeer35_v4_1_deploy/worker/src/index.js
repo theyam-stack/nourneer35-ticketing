@@ -568,59 +568,84 @@ export default {
 
       const decideMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/(approve|reject)$/);
       if (req.method === 'POST' && decideMatch) {
-        const user = await requireAuth(req, env, ['FINANCE']);
-        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
-        const [, id, action] = decideMatch;
-        const nextStatus = action === 'approve' ? 'PAID' : 'REJECTED';
-        await sbPatch(env, 'bookings', `id=eq.${encodeURIComponent(id)}`, { status: nextStatus });
-        if (action === 'reject') {
-          await sbDelete(env, 'booking_seats', `booking_id=eq.${encodeURIComponent(id)}`);
-        } else {
-          const rows = await sbSelect(env, 'bookings', `id=eq.${encodeURIComponent(id)}&limit=1`);
-          if (rows.length) {
-            const b = rows[0];
-            const sRows = await sbSelect(env, 'booking_seats', `booking_id=eq.${b.id}&select=seat_no&order=seat_no.asc`);
-            b.seats = sRows.map((x) => x.seat_no);
-            const stRows = await sbSelect(env, 'showtimes', `id=eq.${encodeURIComponent(b.showtime_id)}&limit=1`);
-            const mailRes = await sendTicketEmailViaGas(env, b, stRows[0]);
-            if (mailRes.sent) {
-              await sbPatch(env, 'bookings', `id=eq.${encodeURIComponent(id)}`, { email_sent_at: new Date().toISOString() });
+        try {
+          const user = await requireAuth(req, env, ['FINANCE']);
+          if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+
+          const [, id, action] = decideMatch;
+          const nextStatus = action === 'approve' ? 'PAID' : 'REJECTED';
+          await sbPatch(env, 'bookings', `id=eq.${encodeURIComponent(id)}`, { status: nextStatus });
+
+          if (action === 'reject') {
+            await sbDelete(env, 'booking_seats', `booking_id=eq.${encodeURIComponent(id)}`).catch(() => {});
+          } else {
+            const rows = await sbSelect(env, 'bookings', `id=eq.${encodeURIComponent(id)}&limit=1`);
+            if (rows.length) {
+              const b = rows[0];
+              const sRows = await sbSelect(env, 'booking_seats', `booking_id=eq.${encodeURIComponent(b.id)}&select=seat_no&order=seat_no.asc`);
+              b.seats = sRows.map((x) => x.seat_no);
+              const stRows = await sbSelect(env, 'showtimes', `id=eq.${encodeURIComponent(b.showtime_id)}&limit=1`);
+              const mailRes = await sendTicketEmailViaGas(env, b, stRows[0]);
+              if (mailRes?.sent) {
+                await sbPatch(env, 'bookings', `id=eq.${encodeURIComponent(id)}`, { email_sent_at: new Date().toISOString() });
+              }
             }
           }
+          return jsonRes({ ok: true, status: nextStatus }, 200, origin);
+        } catch (err) {
+          return jsonRes({ error: err?.message || 'อัปเดตสถานะรายการไม่สำเร็จ' }, 500, origin);
         }
-        return jsonRes({ ok: true }, 200, origin);
       }
 
-      const delOrderMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/delete$/) || path.match(/^\/api\/admin\/orders\/([^/]+)$/);
-      if (req.method === 'DELETE' && delOrderMatch) {
-        const user = await requireAuth(req, env, ['FINANCE']);
-        if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
+      const delOrderMatch =
+        path.match(/^\/api\/admin\/orders\/([^/]+)\/delete$/) ||
+        path.match(/^\/api\/admin\/orders\/([^/]+)$/);
+      if (delOrderMatch && (req.method === 'DELETE' || (req.method === 'POST' && path.endsWith('/delete')))) {
+        try {
+          const user = await requireAuth(req, env, ['FINANCE']);
+          if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
 
-        const orderId = decodeURIComponent(delOrderMatch[1]);
-        const rows = await sbSelect(env, 'bookings', `id=eq.${encodeURIComponent(orderId)}&select=id,booking_code,status,slip_path`);
-        if (!rows.length) return jsonRes({ error: 'ไม่พบรายการจอง' }, 404, origin);
+          const rawKey = decodeURIComponent(delOrderMatch[1] || '').trim();
+          if (!rawKey) return jsonRes({ error: 'ไม่พบรหัสรายการ' }, 400, origin);
 
-        const order = rows[0];
-        if (order.status === 'PAID') {
-          return jsonRes({ error: 'ไม่สามารถลบรายการที่ชำระเงินสำเร็จ (PAID) ได้' }, 400, origin);
+          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawKey);
+          const filter = isUuid
+            ? `id=eq.${encodeURIComponent(rawKey)}`
+            : `booking_code=eq.${encodeURIComponent(rawKey.toUpperCase())}`;
+
+          const rows = await sbSelect(env, 'bookings', `${filter}&select=id,booking_code,status,slip_path&limit=1`);
+          if (!rows.length) return jsonRes({ error: 'ไม่พบรายการจอง' }, 404, origin);
+
+          const order = rows[0];
+          if (order.status === 'PAID') {
+            return jsonRes({ error: 'ไม่สามารถลบรายการที่ชำระเงินสำเร็จ (PAID) ได้' }, 400, origin);
+          }
+
+          if (order.slip_path && env.SUPABASE_SERVICE_ROLE_KEY) {
+            const baseUrl = getSupabaseBaseUrl(env);
+            const encodedPath = String(order.slip_path)
+              .split('/')
+              .filter(Boolean)
+              .map(encodeURIComponent)
+              .join('/');
+            if (baseUrl && encodedPath) {
+              await fetch(`${baseUrl}/storage/v1/object/payment-slips/${encodedPath}`, {
+                method: 'DELETE',
+                headers: {
+                  apikey: String(env.SUPABASE_SERVICE_ROLE_KEY).trim(),
+                  Authorization: `Bearer ${String(env.SUPABASE_SERVICE_ROLE_KEY).trim()}`,
+                },
+              }).catch(() => {});
+            }
+          }
+
+          await sbDelete(env, 'booking_seats', `booking_id=eq.${encodeURIComponent(order.id)}`).catch(() => {});
+          await sbDelete(env, 'bookings', `id=eq.${encodeURIComponent(order.id)}`);
+
+          return jsonRes({ ok: true, deleted_id: order.id, booking_code: order.booking_code }, 200, origin);
+        } catch (err) {
+          return jsonRes({ error: err?.message || 'ลบรายการไม่สำเร็จ' }, 500, origin);
         }
-
-        if (order.slip_path) {
-          const baseUrl = getSupabaseBaseUrl(env);
-          const encodedPath = order.slip_path.split('/').map(encodeURIComponent).join('/');
-          await fetch(`${baseUrl}/storage/v1/object/payment-slips/${encodedPath}`, {
-            method: 'DELETE',
-            headers: {
-              apikey: String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
-              Authorization: `Bearer ${String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim()}`,
-            },
-          }).catch(() => {});
-        }
-
-        await sbDelete(env, 'booking_seats', `booking_id=eq.${encodeURIComponent(order.id)}`);
-        await sbDelete(env, 'bookings', `id=eq.${encodeURIComponent(order.id)}`);
-
-        return jsonRes({ ok: true, deleted_id: order.id, booking_code: order.booking_code }, 200, origin);
       }
       
       if (req.method === 'GET' && path === '/api/admin/blocks') {
