@@ -28,7 +28,7 @@ const DEFAULT_PROMPTPAY = {
 };
 
 const USERS = {
-  'finance@kku.ac.th': { role: 'FINANCE', envKey: 'FINANCE_PASS', fallback: 'NN35FINANCE' },
+  'finance@kku.ac.th': { role: 'FINANCE', envKey: 'FINANCE_PASS' },
   'staff1@kku.ac.th':  { role: 'STAFF',   envKey: 'STAFF_PASS',   fallback: 'NN35STAFF' },
   'staff2@kku.ac.th':  { role: 'STAFF',   envKey: 'STAFF_PASS',   fallback: 'NN35STAFF' },
   'staff3@kku.ac.th':  { role: 'STAFF',   envKey: 'STAFF_PASS',   fallback: 'NN35STAFF' },
@@ -276,7 +276,7 @@ async function sendTicketEmailViaGas(env, booking, showtime) {
 async function signToken(payloadObj, secret) {
   const enc = new TextEncoder();
   const data = btoa(JSON.stringify(payloadObj));
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret || 'dev-secret'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, enc.encode(data));
   const sigHex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
   return `${data}.${sigHex}`;
@@ -286,7 +286,7 @@ async function verifyToken(token, secret) {
   if (!token || !token.includes('.')) return null;
   const [data, sigHex] = token.split('.');
   const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret || 'dev-secret'), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
   const sigBytes = new Uint8Array((sigHex.match(/.{1,2}/g) || []).map((h) => parseInt(h, 16)));
   const ok = await crypto.subtle.verify('HMAC', key, sigBytes, enc.encode(data));
   if (!ok) return null;
@@ -309,9 +309,14 @@ export default {
     const origin = resolveOrigin(req, env);
     if (req.method === 'OPTIONS') return jsonRes(null, 204, origin);
     const url = new URL(req.url);
-    const path = url.pathname;
+    // ตัด / ซ้ำและ / ท้าย URL ครั้งเดียว ทุก route ใช้ค่านี้
+    const path = url.pathname.replace(/\/{2,}/g, '/').replace(/(.)\/+$/, '$1');
 
     try {
+      if (req.method === 'GET' && path === '/api/health') {
+        return jsonRes({ ok: true, version: env.GIT_SHA || 'manual' }, 200, origin);
+      }
+
       if (req.method === 'GET' && path === '/api/config') {
         const promo = await getConfig(env, 'promo', DEFAULT_PROMO);
         const pp = await getConfig(env, 'promptpay', DEFAULT_PROMPTPAY);
@@ -508,8 +513,8 @@ export default {
         const { email, password } = await req.json();
         const em = String(email || '').trim().toLowerCase();
         const u = USERS[em];
-        const expected = u ? (env[u.envKey] || u.fallback) : '';
-        if (!u || password !== expected) return jsonRes({ error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' }, 401, origin);
+        const expected = u ? env[u.envKey] : '';
+        if (!expected || password !== expected) return jsonRes({ error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' }, 401, origin);
         const token = await signToken({ email: em, role: u.role, exp: Date.now() + 12 * 3600 * 1000 }, env.JWT_SECRET);
         return jsonRes({ token, user: { email: em, role: u.role } }, 200, origin);
       }
@@ -550,10 +555,6 @@ export default {
         const body = await req.json();
         await setConfig(env, 'promptpay', body);
         return jsonRes({ promptpay: body }, 200, origin);
-      }
-      // วางไว้บนสุดของโซน /api/admin/orders/ เพื่อเช็กว่าเข้า Worker ตัวนี้จริงไหม
-      if (path.startsWith('/api/admin/orders/') && req.method === 'POST' && path.endsWith('/delete')) {
-        console.log('HIT DELETE ROUTE', path);
       }
       if (req.method === 'GET' && path === '/api/admin/orders') {
         const user = await requireAuth(req, env, ['FINANCE']);
@@ -600,8 +601,7 @@ export default {
         }
       }
 
-      const cleanPath = url.pathname.replace(/\/+$/, '');
-      const delOrderMatch = cleanPath.match(/^\/api\/admin\/orders\/([^/]+)\/delete$/i);
+      const delOrderMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/delete$/i);
       if (req.method === 'POST' && delOrderMatch) {
         try {
           const user = await requireAuth(req, env, ['FINANCE']);
@@ -621,6 +621,10 @@ export default {
             return jsonRes({ error: 'ไม่สามารถลบรายการที่ชำระเงินสำเร็จ (PAID) ได้' }, 400, origin);
           }
       
+          await sbDelete(env, 'booking_seats', `booking_id=eq.${encodeURIComponent(order.id)}`);
+          await sbDelete(env, 'bookings', `id=eq.${encodeURIComponent(order.id)}`);
+
+          // ลบไฟล์สลิปหลังลบข้อมูลสำเร็จแล้วเท่านั้น
           if (order.slip_path && env.SUPABASE_SERVICE_ROLE_KEY) {
             const baseUrl = getSupabaseBaseUrl(env);
             const encodedPath = String(order.slip_path).split('/').filter(Boolean).map(encodeURIComponent).join('/');
@@ -634,10 +638,7 @@ export default {
               }).catch(() => {});
             }
           }
-      
-          await sbDelete(env, 'booking_seats', `booking_id=eq.${encodeURIComponent(order.id)}`).catch(() => {});
-          await sbDelete(env, 'bookings', `id=eq.${encodeURIComponent(order.id)}`);
-      
+
           return jsonRes({ ok: true, deleted_id: order.id, booking_code: order.booking_code }, 200, origin);
         } catch (err) {
           return jsonRes({ error: err?.message || 'ลบรายการไม่สำเร็จ' }, 500, origin);
@@ -710,11 +711,9 @@ export default {
         return jsonRes({ ok: true, message: `${b.buyer_name || b.booking_code} • เช็กอินสำเร็จ` }, 200, origin);
       }
 
-      return jsonRes({ error: 'Not Found' }, 404, origin);
+      return jsonRes({ error: `Not Found: ${req.method} ${path}` }, 404, origin);
     } catch (err) {
       return jsonRes({ error: err.message || 'Server error' }, 500, origin);
-    } catch (err) {
-      return jsonRes({ error: 'Not Found', hit: 'tail-fallback', method: req.method, path }, 404, origin);
     }
   },
 };
