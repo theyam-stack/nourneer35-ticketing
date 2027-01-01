@@ -600,38 +600,30 @@ export default {
         }
       }
 
-      const cleanPath = path.replace(/\/+$/, '');
-      const delOrderMatch =
-        cleanPath.match(/^\/api\/admin\/orders\/([^/]+)\/delete$/i) ||
-        cleanPath.match(/^\/api\/admin\/orders\/([^/]+)$/i);
-      if (delOrderMatch && (req.method === 'DELETE' || (req.method === 'POST' && path.endsWith('/delete')))) {
+      const cleanPath = url.pathname.replace(/\/+$/, '');
+      const delOrderMatch = cleanPath.match(/^\/api\/admin\/orders\/([^/]+)\/delete$/i);
+      if (req.method === 'POST' && delOrderMatch) {
         try {
           const user = await requireAuth(req, env, ['FINANCE']);
           if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
-
+      
           const rawKey = decodeURIComponent(delOrderMatch[1] || '').trim();
-          if (!rawKey) return jsonRes({ error: 'ไม่พบรหัสรายการ' }, 400, origin);
-
           const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawKey);
           const filter = isUuid
             ? `id=eq.${encodeURIComponent(rawKey)}`
             : `booking_code=eq.${encodeURIComponent(rawKey.toUpperCase())}`;
-
+      
           const rows = await sbSelect(env, 'bookings', `${filter}&select=id,booking_code,status,slip_path&limit=1`);
           if (!rows.length) return jsonRes({ error: 'ไม่พบรายการจอง' }, 404, origin);
-
+      
           const order = rows[0];
           if (order.status === 'PAID') {
             return jsonRes({ error: 'ไม่สามารถลบรายการที่ชำระเงินสำเร็จ (PAID) ได้' }, 400, origin);
           }
-
+      
           if (order.slip_path && env.SUPABASE_SERVICE_ROLE_KEY) {
             const baseUrl = getSupabaseBaseUrl(env);
-            const encodedPath = String(order.slip_path)
-              .split('/')
-              .filter(Boolean)
-              .map(encodeURIComponent)
-              .join('/');
+            const encodedPath = String(order.slip_path).split('/').filter(Boolean).map(encodeURIComponent).join('/');
             if (baseUrl && encodedPath) {
               await fetch(`${baseUrl}/storage/v1/object/payment-slips/${encodedPath}`, {
                 method: 'DELETE',
@@ -642,10 +634,10 @@ export default {
               }).catch(() => {});
             }
           }
-
+      
           await sbDelete(env, 'booking_seats', `booking_id=eq.${encodeURIComponent(order.id)}`).catch(() => {});
           await sbDelete(env, 'bookings', `id=eq.${encodeURIComponent(order.id)}`);
-
+      
           return jsonRes({ ok: true, deleted_id: order.id, booking_code: order.booking_code }, 200, origin);
         } catch (err) {
           return jsonRes({ error: err?.message || 'ลบรายการไม่สำเร็จ' }, 500, origin);
