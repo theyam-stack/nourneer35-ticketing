@@ -1433,6 +1433,36 @@ function populateBlockShowtimeSelect() {
   if (cur) sel.value = cur;
 }
 
+async function decideOrder(id, action) {
+  const isApprove = action === 'approve';
+  const label = isApprove ? 'อนุมัติการชำระเงิน' : 'ปฏิเสธรายการ (และคืนที่นั่ง)';
+  if (!confirm(`ยืนยัน${label} สำหรับรายการนี้ใช่ไหม?`)) return;
+
+  try {
+    if (IS_SANDBOX) {
+      const store = loadSandboxStore();
+      const idx = store.bookings.findIndex((x) => String(x.id) === String(id));
+      if (idx < 0) throw new Error('ไม่พบรายการจอง');
+      store.bookings[idx].status = isApprove ? 'PAID' : 'REJECTED';
+      saveSandboxPatch({ bookings: store.bookings });
+    } else {
+      await apiFetch(`/api/admin/orders/${encodeURIComponent(id)}/${isApprove ? 'approve' : 'reject'}`, {
+        method: 'POST',
+      });
+    }
+
+    await Promise.all([
+      loadAdminOrders(),
+      typeof fetchSeatMap === 'function' ? fetchSeatMap(state.selectedShowtimeId) : Promise.resolve(),
+      typeof loadAdminStats === 'function' ? loadAdminStats() : Promise.resolve(),
+    ]);
+
+    alert(isApprove ? 'อนุมัติรายการและออกตั๋วเรียบร้อยแล้ว' : 'ปฏิเสธรายการและคืนที่นั่งเรียบร้อยแล้ว');
+  } catch (err) {
+    alert(`ทำรายการไม่สำเร็จ: ${err.message}`);
+  }
+}
+
 async function deleteOrder(id, bookingCode = '') {
   const order = state.adminOrders.find((x) =>
     (id && String(x.id) === String(id)) || (bookingCode && String(x.booking_code) === String(bookingCode))
