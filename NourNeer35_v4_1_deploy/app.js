@@ -1146,15 +1146,11 @@ async function openAdminDashboard() {
 
   switchAdminTab(isFinance ? 'promo' : 'scanner');
 
-  const tasks = [
-    typeof Stats === 'function' ? Stats() : Promise.resolve(),
-  ];
+  const tasks = [loadAdminStats()];
   if (isFinance) {
-    if (typeof Orders === 'function') tasks.push(Orders());
-    if (typeof loadAdminBlocks === 'function') tasks.push(loadAdminBlocks());
+    tasks.push(loadAdminOrders(), loadAdminBlocks());
   }
   await Promise.allSettled(tasks);
-  if (typeof renderAdminOrders === 'function') renderAdminOrders();
 }
 
 function switchAdminTab(tab) {
@@ -1164,12 +1160,8 @@ function switchAdminTab(tab) {
   if (active) active.classList.remove('hidden');
   if (tab !== 'scanner') stopScanner();
 
-  if (tab === 'orders' || tab === 'slips' || tab === 'promo') {
-    if (state.adminUser?.role === 'FINANCE' && typeof Orders === 'function') {
-      Promise.resolve(Orders()).then(() => {
-        if (typeof renderAdminOrders === 'function') renderAdminOrders();
-      });
-    }
+  if (state.adminUser?.role === 'FINANCE' && (tab === 'orders' || tab === 'slips' || tab === 'promo')) {
+    loadAdminOrders().catch(() => {});
   }
 }
 
