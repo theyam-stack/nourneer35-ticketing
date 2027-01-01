@@ -416,56 +416,71 @@ export default {
         }, 201, origin);
       }
 
-const slipMatch = path.match(/^\/api\/bookings\/([^/]+)\/slip$/);
+      const slipMatch = path.match(/^\/api\/bookings\/([^/]+)\/slip$/);
       if (req.method === 'POST' && slipMatch) {
-        const code = decodeURIComponent(slipMatch[1]).toUpperCase();
-        const ct = req.headers.get('Content-Type') || '';
-        let slipHash = '';
-        let amountDetected = 0;
-        let slipPath = '';
-        let slipDataUrl = null;
-
-        if (ct.includes('multipart/form-data')) {
-          const form = await req.formData();
-          const file = form.get('file');
-          slipHash = String(form.get('slip_hash') || '').trim();
-          amountDetected = Number(form.get('amount_detected') || 0);
-          if (!file || typeof file.arrayBuffer !== 'function') {
-            return jsonRes({ error: 'ไม่พบไฟล์รูปสลิป' }, 400, origin);
+        try {
+          const code = decodeURIComponent(slipMatch[1]).toUpperCase();
+          if (!env.SUPABASE_SERVICE_ROLE_KEY) {
+            return jsonRes({ error: 'ยังไม่ได้ตั้งค่า SUPABASE_SERVICE_ROLE_KEY ใน Worker' }, 500, origin);
           }
-          if (file.size > 4 * 1024 * 1024) {
-            return jsonRes({ error: 'ไฟล์สลิปต้องไม่เกิน 4 MB' }, 400, origin);
+          const ct = req.headers.get('Content-Type') || '';
+          let slipHash = '';
+          let amountDetected = 0;
+          let slipPath = '';
+          let slipDataUrl = null;
+
+          if (ct.includes('multipart/form-data')) {
+            const form = await req.formData();
+            const file = form.get('file');
+            slipHash = String(form.get('slip_hash') || '').trim();
+            amountDetected = Number(form.get('amount_detected') || 0);
+            if (!file || typeof file.arrayBuffer !== 'function') {
+              return jsonRes({ error: 'ไม่พบไฟล์รูปสลิป' }, 400, origin);
+            }
+            if (file.size > 4 * 1024 * 1024) {
+              return jsonRes({ error: 'ไฟล์สลิปต้องไม่เกิน 4 MB' }, 400, origin);
+            }
+            const ext = (file.name && file.name.includes('.') ? file.name.split('.').pop() : 'jpg')
+              .toLowerCase()
+              .replace(/[^a-z0-9]/g, '') || 'jpg';
+            slipPath = `${code}/${Date.now()}-${crypto.randomUUID().slice(0, 6)}.${ext}`;
+            const bytes = await file.arrayBuffer();
+            await uploadSlipToBucket(env, slipPath, bytes, file.type || 'image/jpeg');
+          } else {
+            const body = await req.json();
+            slipHash = String(body.slip_hash || '').trim();
+            amountDetected = Number(body.amount_detected || 0);
+            slipDataUrl = body.slip_data_url || null;
           }
-          const ext = (file.name && file.name.includes('.') ? file.name.split('.').pop() : 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-          slipPath = `${code}/${Date.now()}-${crypto.randomUUID().slice(0, 6)}.${ext}`;
-          const bytes = await file.arrayBuffer();
-          await uploadSlipToBucket(env, slipPath, bytes, file.type || 'image/jpeg');
-        } else {
-          const body = await req.json();
-          slipHash = String(body.slip_hash || '').trim();
-          amountDetected = Number(body.amount_detected || 0);
-          slipDataUrl = body.slip_data_url || null;
-        }
 
-        if (slipHash) {
-          const dup = await sbSelect(env, 'bookings', `slip_hash=eq.${encodeURIComponent(slipHash)}&booking_code=neq.${encodeURIComponent(code)}&select=booking_code`);
-          if (dup.length) return jsonRes({ error: `สลิปนี้ถูกใช้กับรายการ ${dup[0].booking_code} แล้ว` }, 409, origin);
-        }
+          if (slipHash) {
+            const dup = await sbSelect(
+              env,
+              'bookings',
+              `slip_hash=eq.${encodeURIComponent(slipHash)}&booking_code=neq.${encodeURIComponent(code)}&select=booking_code`
+            );
+            if (dup.length) {
+              return jsonRes({ error: `สลิปนี้ถูกใช้กับรายการ ${dup[0].booking_code} แล้ว` }, 409, origin);
+            }
+          }
 
-        const patchPayload = {
-          status: 'PENDING_REVIEW',
-          slip_hash: slipHash,
-          amount_detected: amountDetected,
-        };
-        if (slipPath) {
-          patchPayload.slip_path = slipPath;
-          patchPayload.slip_data_url = null;
-        } else if (slipDataUrl) {
-          patchPayload.slip_data_url = slipDataUrl;
-        }
+          const patchPayload = {
+            status: 'PENDING_REVIEW',
+            slip_hash: slipHash,
+            amount_detected: amountDetected,
+          };
+          if (slipPath) {
+            patchPayload.slip_path = slipPath;
+            patchPayload.slip_data_url = null;
+          } else if (slipDataUrl) {
+            patchPayload.slip_data_url = slipDataUrl;
+          }
 
-        await sbPatch(env, 'bookings', `booking_code=eq.${encodeURIComponent(code)}`, patchPayload);
-        return jsonRes({ ok: true, slip_path: slipPath || null }, 200, origin);
+          await sbPatch(env, 'bookings', `booking_code=eq.${encodeURIComponent(code)}`, patchPayload);
+          return jsonRes({ ok: true, slip_path: slipPath || null }, 200, origin);
+        } catch (err) {
+          return jsonRes({ error: err?.message || 'อัปโหลดสลิปไม่สำเร็จ' }, 500, origin);
+        }
       }
 
       const statusMatch = path.match(/^\/api\/bookings\/([^/]+)\/status$/);
