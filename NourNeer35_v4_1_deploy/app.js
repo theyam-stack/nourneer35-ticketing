@@ -1406,6 +1406,16 @@ async function loadAdminOrders() {
   }));
 }
 
+function populateBlockShowtimeSelect() {
+  const sel = $('blockShowtimeSelect');
+  if (!sel) return;
+  const cur = sel.value || state.selectedShowtimeId;
+  sel.innerHTML = (state.showtimes || [])
+    .map((s) => `<option value="${esc(s.id)}">${esc(s.round_label)} — ${esc(s.date_label)} (${esc(s.time_label)})</option>`)
+    .join('');
+  if (cur) sel.value = cur;
+}
+
 async function deleteOrder(id, bookingCode = '') {
   const order = state.adminOrders.find((x) =>
     (id && String(x.id) === String(id)) || (bookingCode && String(x.booking_code) === String(bookingCode))
