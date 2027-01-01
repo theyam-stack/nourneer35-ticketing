@@ -597,9 +597,10 @@ export default {
         }
       }
 
+      const cleanPath = path.replace(/\/+$/, '');
       const delOrderMatch =
-        path.match(/^\/api\/admin\/orders\/([^/]+)\/delete$/) ||
-        path.match(/^\/api\/admin\/orders\/([^/]+)$/);
+        cleanPath.match(/^\/api\/admin\/orders\/([^/]+)\/delete$/i) ||
+        cleanPath.match(/^\/api\/admin\/orders\/([^/]+)$/i);
       if (delOrderMatch && (req.method === 'DELETE' || (req.method === 'POST' && path.endsWith('/delete')))) {
         try {
           const user = await requireAuth(req, env, ['FINANCE']);
@@ -717,6 +718,8 @@ export default {
       return jsonRes({ error: 'Not Found' }, 404, origin);
     } catch (err) {
       return jsonRes({ error: err.message || 'Server error' }, 500, origin);
+    } catch (err) {
+      return jsonRes({ error: 'Not Found', hit: 'tail-fallback', method: req.method, path }, 404, origin);
     }
   },
 };
