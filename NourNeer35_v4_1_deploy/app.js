@@ -1438,12 +1438,20 @@ async function deleteOrder(id, bookingCode = '') {
     } else {
       const headers = {};
       if (state.adminToken) headers.Authorization = `Bearer ${state.adminToken}`;
-      const res = await fetch(`${API_BASE}/api/admin/orders/${encodeURIComponent(targetKey)}`, {
-        method: 'DELETE',
+      const res = await fetch(`${API_BASE}/api/admin/orders/${encodeURIComponent(targetKey)}/delete`, {
+        method: 'POST',
         headers,
         cache: 'no-store',
       });
-      const data = await res.json().catch(() => ({}));
+      const rawText = await res.text();
+      let data = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          data = { error: rawText.slice(0, 140) };
+        }
+      }
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     }
 
