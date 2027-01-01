@@ -551,7 +551,10 @@ export default {
         await setConfig(env, 'promptpay', body);
         return jsonRes({ promptpay: body }, 200, origin);
       }
-
+      // วางไว้บนสุดของโซน /api/admin/orders/ เพื่อเช็กว่าเข้า Worker ตัวนี้จริงไหม
+      if (path.startsWith('/api/admin/orders/') && req.method === 'POST' && path.endsWith('/delete')) {
+        console.log('HIT DELETE ROUTE', path);
+      }
       if (req.method === 'GET' && path === '/api/admin/orders') {
         const user = await requireAuth(req, env, ['FINANCE']);
         if (!user) return jsonRes({ error: 'Unauthorized' }, 401, origin);
